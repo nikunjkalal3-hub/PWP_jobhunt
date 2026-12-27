@@ -15,7 +15,7 @@ class Store:
         self.data: dict[str, dict] = {}
         if self.path.exists():
             try:
-                self.data = json.loads(self.path.read_text())
+                self.data = json.loads(self.path.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 print(f"  ! {self.path} corrupt, starting fresh")
 
@@ -23,6 +23,7 @@ class Store:
         return [j for j in jobs if j.job_id not in self.data]
 
     def record(self, jobs: list[Job], emailed: bool) -> None:
+        """Record only jobs actually placed in the digest, never every screened candidate."""
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         for j in jobs:
             self.data.setdefault(j.job_id, {
@@ -68,4 +69,4 @@ class Store:
         return path
 
     def save(self) -> None:
-        self.path.write_text(json.dumps(self.data, indent=2, ensure_ascii=False))
+        self.path.write_text(json.dumps(self.data, indent=2, ensure_ascii=False), encoding="utf-8")
