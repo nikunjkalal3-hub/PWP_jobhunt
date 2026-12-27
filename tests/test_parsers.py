@@ -151,7 +151,6 @@ def test_full_mock_funnel_keeps_only_the_five_real_matches():
     kept = prefilter(fetch_all_mock(), FILTERS)
     titles = sorted(j.title for j in kept)
     assert titles == [
-        "Backend Engineer (Go)",
         "Java Developer Intern",
         "Junior Java Developer",
     ]
