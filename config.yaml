@@ -45,7 +45,6 @@ filters:
     - jaipur
     - indore
     - mumbai
-    - india
 
   allow_remote: true
   max_age_days: 30
