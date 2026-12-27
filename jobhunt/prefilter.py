@@ -30,6 +30,10 @@ def _parse_date(value: str | None) -> datetime | None:
 
 
 def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
+    # An empty config is an explicit no-op; do not apply profile-specific rules.
+    if not cfg:
+        return jobs
+
     inc = cfg.get("include_titles") or [r"."]
     exc = cfg.get("exclude_titles") or []
     locs = [l.lower() for l in (cfg.get("locations") or [])]
