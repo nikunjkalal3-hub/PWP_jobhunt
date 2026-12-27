@@ -154,6 +154,7 @@ def test_full_mock_funnel_keeps_only_the_five_real_matches():
     assert titles == [
         "Java Developer Intern",
         "Junior Java Developer",
+        "Software Development Engineer, Core Infra",
     ]
 
 
