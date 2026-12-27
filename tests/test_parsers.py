@@ -72,10 +72,13 @@ def test_lever_concatenates_description_lists_and_additional():
 def test_lever_createdAt_is_epoch_milliseconds():
     """1.7e12 is milliseconds. Reading it as seconds dates the post to 1970
     and the freshness filter eats the whole board without a word."""
-    two_days_ago = (datetime.now(timezone.utc) - timedelta(days=2)).date()
     jobs = parse_lever("quantstack", "QuantStack", mock.LEVER["quantstack"])
     j = next(j for j in jobs if j.title == "Backend Engineer (Go)")
-    assert j.posted_at == two_days_ago.isoformat()
+    raw_ts = next(x["createdAt"] for x in mock.LEVER["quantstack"]
+                  if x["text"] == "Backend Engineer (Go)")
+    expected = datetime.fromtimestamp(raw_ts / 1000, tz=timezone.utc).isoformat()
+    assert j.posted_at == expected
+    assert "T" in j.posted_at  # preserve time-of-day, not just calendar date
 
 
 def test_ashby_skips_unlisted_drafts():
