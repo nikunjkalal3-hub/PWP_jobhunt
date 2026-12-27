@@ -9,6 +9,7 @@ from .fetch import Job
 REMOTE_HINTS = ("remote", "anywhere", "work from home", "wfh", "distributed")
 INTERNSHIP_HINTS = ("intern", "internship", "apprentice")
 UNPAID_HINTS = ("unpaid", "without pay", "no stipend", "zero stipend", "volunteer position")
+PAID_HINTS = ("paid", "stipend", "₹", "inr", "compensation", "salary", "per month", "per annum")
 
 
 def _any_match(patterns: list[str], text: str) -> bool:
@@ -51,7 +52,10 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             if internship_locs and not any(loc in location_text for loc in internship_locs):
                 stats["internship"] += 1
                 continue
-            if any(h in description.lower() for h in UNPAID_HINTS):
+            pay_text = f"{description} {j.salary or ''}".lower()
+            if any(h in pay_text for h in UNPAID_HINTS) or not any(
+                h in pay_text for h in PAID_HINTS
+            ):
                 stats["internship"] += 1
                 continue
 
