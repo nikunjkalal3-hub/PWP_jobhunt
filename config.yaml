@@ -19,6 +19,7 @@ filters:
   exclude_titles:
     - '\b(staff|principal|distinguished|fellow|architect)\b'
     - '\bsenior\b'
+    - '\b(ii|iii|iv)\b'  # numbered mid/senior engineering levels
     - '\b(lead|director|vp|vice president|head of|chief|cto)\b'
     - '\b(manager|management)\b'
     - '\b(sales|account executive|marketing|recruit|support|success)\b'
