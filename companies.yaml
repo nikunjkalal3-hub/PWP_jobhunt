@@ -36,3 +36,13 @@ companies:
   - {ats: ashby,      slug: ramp,        name: Ramp}
   - {ats: ashby,      slug: linear,      name: Linear}
   - {ats: ashby,      slug: vanta,       name: Vanta}
+  # Additional employers with publicly indexed India roles (official ATS slugs).
+  - {ats: greenhouse, slug: startree,     name: StarTree}
+  - {ats: greenhouse, slug: pay2dc,       name: PayPay India}
+  - {ats: greenhouse, slug: imc,          name: IMC}
+  - {ats: greenhouse, slug: nice,         name: NiCE}
+  - {ats: lever,      slug: drivetrain,   name: Drivetrain}
+  - {ats: lever,      slug: lingarogroup, name: Lingaro}
+  - {ats: lever,      slug: zimperium,    name: Zimperium}
+  - {ats: lever,      slug: smarsh,       name: Smarsh}
+  - {ats: lever,      slug: veeva,        name: Veeva Systems}
