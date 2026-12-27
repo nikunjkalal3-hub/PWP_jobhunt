@@ -42,7 +42,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     max_age = cfg.get("max_age_days")
     cutoff = datetime.now(timezone.utc) - timedelta(days=max_age) if max_age else None
 
-    kept, stats = [], {"title": 0, "location": 0, "age": 0, "internship": 0}
+    kept, stats = [], {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0}
     for j in jobs:
         title = j.title or ""
         description = j.description or ""
@@ -72,6 +72,9 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
         if cutoff:
             posted = _parse_date(j.posted_at)
+            if posted is None and cfg.get("require_posted_date", False):
+                stats["unknown_date"] += 1
+                continue
             if posted and posted < cutoff:
                 stats["age"] += 1
                 continue
@@ -80,5 +83,6 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     print(f"  prefilter: {len(jobs)} -> {len(kept)} "
           f"(dropped title={stats['title']} location={stats['location']} "
-          f"internship={stats['internship']} stale={stats['age']})")
+          f"internship={stats['internship']} stale={stats['age']} "
+          f"unknown_date={stats['unknown_date']})")
     return kept
