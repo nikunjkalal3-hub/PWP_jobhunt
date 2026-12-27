@@ -110,11 +110,13 @@ def test_parsers_take_decoded_json_not_a_response():
 # -------------------------------------------------------------- prefilter ---
 
 @pytest.mark.parametrize("title", [
-    "Software Engineer II, Distributed Systems",
-    "Software Development Engineer, Core Infra",
-    "Backend Engineer (Go)",
-    "Site Reliability Engineer",
-    "SDE II",
+    "Java Developer",
+    "Junior Java Developer",
+    "Java Backend Developer",
+    "Spring Boot Developer",
+    "Software Engineer",
+    "Java Developer Intern",
+    "Java Trainee",
 ])
 def test_include_titles_match_real_titles(title):
     inc = FILTERS["include_titles"]
@@ -152,10 +154,6 @@ def test_full_mock_funnel_keeps_only_the_five_real_matches():
         "Backend Engineer (Go)",
         "Java Developer Intern",
         "Junior Java Developer",
-        "Site Reliability Engineer",
-        "Software Development Engineer, Core Infra",
-        "Software Engineer II, Distributed Systems",
-        "Software Engineer, Networking",
     ]
 
 
@@ -164,10 +162,16 @@ def test_stale_posting_is_dropped_by_freshness_gate():
     assert not any("Senior Software Engineer, Platform" == j.title for j in kept)
 
 
-def test_wrong_city_dropped_but_remote_kept():
+def test_wrong_city_dropped_and_remote_policy_is_explicit():
+    from jobhunt.fetch import Job
     kept = prefilter(fetch_all_mock(), FILTERS)
     assert not any("San Francisco" in (j.location or "") for j in kept)
-    assert any("Remote" in (j.location or "") for j in kept)
+
+    remote = Job(job_id="greenhouse:x:remote", ats="greenhouse", company="X",
+                 title="Java Backend Developer", location="Remote - Global",
+                 url="https://example.com", description="Java Spring Boot")
+    assert len(prefilter([remote], dict(FILTERS, allow_remote=True))) == 1
+    assert prefilter([remote], dict(FILTERS, allow_remote=False)) == []
 
 
 def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
