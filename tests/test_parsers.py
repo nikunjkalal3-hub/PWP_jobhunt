@@ -161,6 +161,24 @@ def test_stale_posting_is_dropped_by_freshness_gate():
     kept = prefilter(fetch_all_mock(), FILTERS)
     assert not any("Senior Software Engineer, Platform" == j.title for j in kept)
 
+def test_postings_without_dates_are_rejected_in_strict_freshness_mode():
+    from jobhunt.fetch import Job
+    unknown = Job(job_id="greenhouse:x:unknown-date", ats="greenhouse",
+                  company="X", title="Junior Java Developer",
+                  location="Ahmedabad, India", url="https://example.com",
+                  description="Java Spring Boot", posted_at=None)
+    assert prefilter([unknown], FILTERS) == []
+
+
+def test_fresh_posting_with_timestamp_passes_freshness_gate():
+    from jobhunt.fetch import Job
+    fresh = Job(job_id="greenhouse:x:fresh", ats="greenhouse",
+                company="X", title="Junior Java Developer",
+                location="Ahmedabad, India", url="https://example.com",
+                description="Java Spring Boot",
+                posted_at=datetime.now(timezone.utc).isoformat())
+    assert prefilter([fresh], FILTERS) == [fresh]
+
 
 def test_wrong_city_dropped_and_remote_policy_is_explicit():
     from jobhunt.fetch import Job
