@@ -135,6 +135,7 @@ def test_bare_sde_regex_does_not_match_the_spelled_out_title():
 
 @pytest.mark.parametrize("title", [
     "Staff Software Engineer, Storage",       # too senior
+    "Software Engineer II, Distributed Systems", # numbered mid-level role
     "Engineering Manager, Platform",          # management track
     "Enterprise Account Executive",           # wrong function
     "Frontend Engineer, Design Systems",      # wrong discipline
