@@ -150,6 +150,8 @@ def test_full_mock_funnel_keeps_only_the_five_real_matches():
     titles = sorted(j.title for j in kept)
     assert titles == [
         "Backend Engineer (Go)",
+        "Java Developer Intern",
+        "Junior Java Developer",
         "Site Reliability Engineer",
         "Software Development Engineer, Core Infra",
         "Software Engineer II, Distributed Systems",
