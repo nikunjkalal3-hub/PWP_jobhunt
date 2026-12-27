@@ -188,7 +188,8 @@ def test_wrong_city_dropped_and_remote_policy_is_explicit():
 
     remote = Job(job_id="greenhouse:x:remote", ats="greenhouse", company="X",
                  title="Java Backend Developer", location="Remote - Global",
-                 url="https://example.com", description="Java Spring Boot")
+                 url="https://example.com", description="Java Spring Boot",
+                 posted_at=datetime.now(timezone.utc).isoformat())
     assert len(prefilter([remote], dict(FILTERS, allow_remote=True))) == 1
     assert prefilter([remote], dict(FILTERS, allow_remote=False)) == []
 
@@ -199,7 +200,8 @@ def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
     from jobhunt.fetch import Job
     remote = Job(job_id="lever:x:1", ats="lever", company="X",
                  title="Backend Engineer", location="Remote - Global",
-                 url="https://example.com", description="Go")
+                 url="https://example.com", description="Go",
+                 posted_at=datetime.now(timezone.utc).isoformat())
 
     kept_on = prefilter([remote], dict(FILTERS, allow_remote=True))
     kept_off = prefilter([remote], dict(FILTERS, allow_remote=False))
