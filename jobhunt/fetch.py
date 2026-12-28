@@ -174,6 +174,25 @@ def parse_youth4work(body: Any) -> list[Job]:
     return out
 
 
+def _request_with_backoff(request, url: str, **kwargs):
+    """Retry transient provider throttling/server errors with bounded backoff."""
+    response = None
+    for attempt in range(3):
+        response = request(url, **kwargs)
+        if response.status_code not in {429, 500, 502, 503, 504} or attempt == 2:
+            return response
+        retry_after = (getattr(response, "headers", {}) or {}).get("Retry-After")
+        try:
+            delay = float(retry_after) if retry_after else 2 ** (attempt + 1)
+        except (TypeError, ValueError):
+            delay = 2 ** (attempt + 1)
+        delay = min(max(delay, 1.0), 20.0)
+        print(f"  ! provider HTTP {response.status_code}; retrying in {delay:g}s "
+              f"(attempt {attempt + 2}/3)")
+        time.sleep(delay)
+    return response
+
+
 def fetch_youth4work(cities: list[str], query: str = "Java",
                      include_remote: bool = True,
                      internship_cities: list[str] | None = None,
