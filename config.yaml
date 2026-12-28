@@ -13,6 +13,16 @@ filters:
     - '\b(engineer|developer)\b.*\b(backend|back[- ]end)\b'
     - '\bapplication\s+developer\b'
     - '\b(junior|associate|graduate|entry[- ]level)\b.*\b(software|java|backend|back-end|application)\b.*\b(developer|engineer)\b'
+    - '\bsde\s*[- ]?(i|1)\b'
+    - '\bgraduate\s+(software\s+)?(engineer|trainee)\b'
+    - '\b(software|java|developer)\s+trainee\b'
+    - '\btrainee\s+(software|java|developer|programmer)\b'
+    - '\b(programmer|programmer\s+analyst)\b'
+    - '\b(application|systems?)\s+(developer|engineer|programmer)\b'
+    - '\b(full[- ]?stack)\s+(developer|engineer)\b'
+    - '\bapi\s+(developer|engineer)\b'
+    - '\b(associate|junior)\s+(software\s+)?(engineer|developer)\b'
+    - '\b(graduate|entry[- ]level)\s+(developer|engineer|programmer)\b'
     - '\bjava\s+trainee\b'
 
   exclude_titles:
