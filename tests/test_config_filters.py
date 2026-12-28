@@ -26,6 +26,7 @@ def test_config_keeps_target_java_and_software_roles():
     titles = [
         "Java Developer", "Java Backend Developer", "Junior Software Engineer",
         "Associate Software Developer", "Spring Boot Developer", "Java Trainee",
+        "Backend Engineer", "Junior Backend Engineer", "Back-end Engineer",
     ]
     kept = prefilter([_job(title) for title in titles], cfg)
     assert [job.title for job in kept] == titles
