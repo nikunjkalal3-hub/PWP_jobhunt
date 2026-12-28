@@ -214,9 +214,12 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
             else:
                 j.score = ai_score
             ai_reason = str(r.get("reason", "")).strip()
-            matched = ", ".join(j.match_breakdown.get("matched_skills", [])[:4])
-            j.reason = (f"{ai_reason} Deterministic match: {j.match_score:.0f}/100"
-                        + (f"; skills: {matched}." if matched else ".")).strip()
+            if j.match_score is not None:
+                matched = ", ".join(j.match_breakdown.get("matched_skills", [])[:4])
+                j.reason = (f"{ai_reason} Deterministic match: {j.match_score:.0f}/100"
+                            + (f"; skills: {matched}." if matched else ".")).strip()
+            else:
+                j.reason = ai_reason
             screened.append(j)
 
         print(f"  screened {len(screened)}/{len(jobs)}")
