@@ -127,6 +127,10 @@ def test_parsers_take_decoded_json_not_a_response():
     "Application Engineer",
     "Systems Developer",
     "SDE 1",
+    "SDE I",
+    "Associate SDE",
+    "Application Development Associate",
+    "Software Development Associate",
     "Full Stack Developer",
     "API Developer",
 ])
