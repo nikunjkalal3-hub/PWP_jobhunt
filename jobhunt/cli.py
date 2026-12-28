@@ -16,6 +16,7 @@ import yaml
 from . import digest as digest_mod
 from . import llm, mailer
 from .fetch import fetch_all
+from .smartrecruiters import fetch_smartrecruiters
 from .mock import fetch_all_mock
 from .prefilter import prefilter
 from .providers import LLMError, resolve
@@ -104,6 +105,10 @@ def cmd_run(args) -> int:
             print("companies.yaml has no entries")
             return 1
         jobs = fetch_all(companies, sources=cfg.get("sources", {}))
+        sr_cfg = (cfg.get("sources", {}) or {}).get("smartrecruiters") or {}
+        if sr_cfg.get("enabled", False):
+            jobs.extend(fetch_smartrecruiters(list(sr_cfg.get("companies") or [])))
+            jobs = list({job.job_id: job for job in jobs}.values())
     scanned = len(jobs)
     if not scanned:
         print("no postings fetched — check the slugs in companies.yaml")
