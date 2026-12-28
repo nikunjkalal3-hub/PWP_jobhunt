@@ -7,6 +7,7 @@ filters:
     - '\b(developer|engineer)\b.*\bjava\b'
     - '\bspring\s*boot\b'
     - '\bsoftware\s+(developer|engineer)\b'
+    - '\bsoftware\s+development\s+engineer\b'
     - '\bbackend\s+(developer|engineer)\b'
     - '\bback[- ]end\s+(developer|engineer)\b'
     - '\b(engineer|developer)\b.*\b(backend|back[- ]end)\b'
