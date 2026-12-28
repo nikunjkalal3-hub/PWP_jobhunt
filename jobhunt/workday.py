@@ -21,7 +21,7 @@ UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)",
 TIMEOUT = 8
 PAGE_SIZE = 20
 MAX_PAGES_PER_QUERY = 1
-SEARCH_TERMS = ("Java", "Software Engineer")
+SEARCH_TERMS = ("Java",)
 TITLE_HINT = re.compile(
     r"\b(java|spring|backend|back[- ]end|software|application|programmer|"
     r"developer|sde|associate engineer|graduate engineer)\b", re.I
@@ -178,6 +178,9 @@ def _fetch_board(board: dict[str, str],
         except Exception as exc:
             print(f"  ! workday/{company}/{path} -> {type(exc).__name__}: {exc}")
     print(f"  {company:<28} {len(jobs):>4} jobs (Workday)")
+    for job in jobs[:5]:
+        print(f"    Workday sample: {job.title} | {job.location or 'location missing'} "
+              f"| posted={job.posted_at or 'date missing'}")
     return jobs
 
 
@@ -190,6 +193,6 @@ def fetch_workday(boards: list[dict[str, str]],
     # multiplying requests across tenants from one hosted runner IP.
     for board in boards:
         jobs.extend(_fetch_board(board, sess))
-        time.sleep(1.0)
+        time.sleep(2.0)
     unique = {job.job_id: job for job in jobs}
     return list(unique.values())
