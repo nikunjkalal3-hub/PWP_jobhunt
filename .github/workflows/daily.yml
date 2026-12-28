@@ -39,7 +39,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: seen.json
-          key: jobhunt-seen-${{ github.run_id }}
+          # Versioned namespace migrates the previous cache; Store drops legacy null-score rows.
+          key: jobhunt-seen-v2-${{ github.run_id }}
           restore-keys: |
             jobhunt-seen-
 
