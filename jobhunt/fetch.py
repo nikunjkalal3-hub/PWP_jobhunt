@@ -214,12 +214,12 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
     return list(unique.values())
 
 def parse_jobsforceindia(body: Any) -> list[Job]:
-    """Parse JobsForce India's public read-only job search API."""
+    """Parse JobsForce India's documented SearchResult / JobSummary schema."""
     rows = []
     if isinstance(body, dict):
-        rows = body.get("jobs") or body.get("results") or body.get("data") or []
+        rows = body.get("results") or body.get("jobs") or body.get("data") or []
         if isinstance(rows, dict):
-            rows = rows.get("jobs") or rows.get("results") or []
+            rows = rows.get("results") or rows.get("jobs") or []
     out = []
     for j in rows:
         if not isinstance(j, dict):
@@ -228,32 +228,48 @@ def parse_jobsforceindia(body: Any) -> list[Job]:
         if jid is None:
             continue
         hiring = j.get("hiring") or {}
-        company = ("Confidential client via JobsForce India"
-                   if isinstance(hiring, dict) and hiring.get("type") == "agency"
-                   else str(j.get("company") or j.get("company_name") or "JobsForce India listing"))
+        if isinstance(hiring, dict) and hiring.get("type") == "agency":
+            company = "Confidential client via JobsForce India"
+        elif isinstance(hiring, dict):
+            company = str(hiring.get("display") or hiring.get("name")
+                          or j.get("company") or "JobsForce India listing")
+        else:
+            company = str(j.get("company") or j.get("company_name") or "JobsForce India listing")
         title = str(j.get("title") or "").strip()
-        city = j.get("city") or j.get("location") or ""
-        if isinstance(city, dict):
-            city = city.get("name") or city.get("city") or ""
+        loc = j.get("location") or {}
+        if isinstance(loc, dict):
+            city = loc.get("city") or ""
+            state = loc.get("state") or ""
+            remote = bool(loc.get("remote"))
+            location = ", ".join(str(x) for x in (city, state) if x)
+        else:
+            location = str(loc)
+            remote = False
         work_mode = str(j.get("work_mode") or j.get("workMode") or "").lower()
-        if "remote" in work_mode:
-            city = f"Remote India {city}".strip()
+        if remote or "remote" in work_mode:
+            location = f"Remote India {location}".strip()
+        exp = j.get("experience") or {}
+        exp_label = exp.get("label") if isinstance(exp, dict) else None
+        if exp_label is None and isinstance(j.get("experience_years"), (int, float)):
+            exp_label = f"{j['experience_years']} years"
         skills = j.get("skills") or []
         skills_text = ", ".join(str(x) for x in skills) if isinstance(skills, list) else str(skills)
-        exp = j.get("experience_years")
-        extra = ([f"Experience: {exp} years"] if exp is not None else [])
+        extra = ([f"Experience: {exp_label}"] if exp_label else [])
         if skills_text:
             extra.append(f"Skills: {skills_text}")
         description = str(j.get("description") or j.get("summary") or "")
         if extra:
             description = (description + "\n" + "\n".join(extra)).strip()
+        salary = j.get("salary")
+        if isinstance(salary, dict):
+            salary = salary.get("label")
         out.append(Job(
             job_id=f"jobsforceindia:{jid}", ats="jobsforceindia",
-            company=company, title=title, location=str(city).strip(),
+            company=company, title=title, location=location,
             url=j.get("url") or j.get("apply_url") or "",
             description=description,
-            posted_at=j.get("posted_at") or j.get("posted") or j.get("created_at"),
-            salary=j.get("salary") or j.get("salary_range") or j.get("pay_range"),
+            posted_at=j.get("posted_date") or j.get("posted_at") or j.get("posted") or j.get("created_at"),
+            salary=salary or j.get("salary_range") or j.get("pay_range"),
         ))
     return out
 
