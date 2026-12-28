@@ -168,6 +168,9 @@ def cmd_run(args) -> int:
         return 1
 
     threshold = float(cfg.get("score_threshold", 7.0))
+    for job in screened_jobs:
+        print(f"  screen result: {job.score:.1f}/10 | {job.company} | "
+              f"{job.title} | {job.reason or 'no reason returned'}")
     top_n = int(cfg.get("max_per_digest", 5))
     shortlist = sorted(
         [j for j in screened_jobs if (j.score or 0) >= threshold],
