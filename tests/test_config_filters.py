@@ -91,3 +91,52 @@ def test_unknown_posting_dates_are_rejected():
 def test_location_is_not_inferred_from_job_title():
     job = _job("Noida Java Developer", "Remote - US")
     assert prefilter([job], _filters()) == []
+
+
+
+def test_india_country_level_location_is_allowed_but_indianapolis_is_not():
+    cfg = _filters()
+    india = _job("Java Developer", "India")
+    unrelated = _job("Java Developer", "Indianapolis, USA")
+    kept = prefilter([india, unrelated], cfg)
+    assert kept == [india]
+
+
+def test_generic_graduate_title_requires_technical_description():
+    cfg = _filters()
+    technical = _job(
+        "Graduate Trainee", "Pune, India",
+        "Develop Java and Spring Boot services, REST APIs and backend applications."
+    )
+    unrelated = _job("Graduate Trainee", "Pune, India", "Finance operations and reporting.")
+    assert prefilter([technical, unrelated], cfg) == [technical]
+
+
+def test_seven_day_fallback_labels_24h_and_older_recent_roles():
+    from datetime import timedelta
+
+    cfg = dict(_filters(), primary_age_days=1, max_age_days=7)
+    now = datetime.now(timezone.utc)
+    fresh = _job("Java Developer", posted_at=(now - timedelta(hours=8)).isoformat())
+    recent = _job("Java Developer", posted_at=(now - timedelta(days=3)).isoformat())
+    stale = _job("Java Developer", posted_at=(now - timedelta(days=8)).isoformat())
+
+    kept = prefilter([fresh, recent, stale], cfg)
+    assert kept == [fresh, recent]
+    assert fresh.freshness_bucket == "last_24_hours"
+    assert recent.freshness_bucket == "last_7_days"
+
+
+def test_digest_separates_fresh_and_recent_sections():
+    from jobhunt.digest import build
+
+    fresh = _job("Java Developer")
+    recent = _job("Backend Engineer")
+    fresh.freshness_bucket = "last_24_hours"
+    recent.freshness_bucket = "last_7_days"
+    _, document = build([fresh, recent], scanned=10, candidates=2, stats={})
+
+    assert "New in the last 24 hours (1)" in document
+    assert "Recent opportunities" in document
+    assert "Posted in last 24 hours" in document
+    assert "Posted 2–7 days ago" in document
