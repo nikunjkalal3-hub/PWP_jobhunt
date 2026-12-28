@@ -178,7 +178,8 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
                      include_remote: bool = True,
                      internship_cities: list[str] | None = None,
                      session: requests.Session | None = None,
-                     queries: list[str] | None = None) -> list[Job]:
+                     queries: list[str] | None = None,
+                     internship_queries: list[str] | None = None) -> list[Job]:
     """Fetch public India listings; bounded concurrency stays within API limits."""
     sess = session or requests
     endpoint = "https://mcp.youth4work.com/api/v1/public/tools/search_jobs"
@@ -186,8 +187,9 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
     searches = [(term, city, "full-time") for term in query_list for city in cities]
     if include_remote:
         searches.extend((term, "", "work-from-home") for term in query_list)
+    intern_terms = internship_queries or query_list[:2]
     searches.extend((term, city, "internship")
-                    for term in query_list for city in (internship_cities or []))
+                    for term in intern_terms for city in (internship_cities or []))
 
     def one(search: tuple[str, str, str]) -> list[Job]:
         term, city, kind = search
@@ -195,7 +197,8 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
         if city:
             payload["city"] = city
         try:
-            response = sess.post(endpoint, json=payload, headers=UA, timeout=8)
+            response = _request_with_backoff(sess.post, endpoint, json=payload, headers=UA, timeout=8)
+            time.sleep(0.75)
             if response.status_code != 200:
                 print(f"  ! youth4work/{city or 'remote'}/{kind} -> HTTP {response.status_code}")
                 return []
@@ -208,7 +211,7 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
             return []
 
     jobs: list[Job] = []
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(one, search) for search in searches]
         for future in as_completed(futures):
             jobs.extend(future.result())
@@ -300,7 +303,8 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
         if remote:
             params["work_mode"] = "remote"
         try:
-            response = sess.get(endpoint, params=params, headers=UA, timeout=8)
+            response = _request_with_backoff(sess.get, endpoint, params=params, headers=UA, timeout=8)
+            time.sleep(0.75)
             if response.status_code != 200:
                 print(f"  ! jobsforceindia/{city or 'remote'} -> HTTP {response.status_code}")
                 return []
@@ -313,7 +317,7 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
             return []
 
     jobs: list[Job] = []
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(one, search) for search in searches]
         for future in as_completed(futures):
             jobs.extend(future.result())
@@ -365,6 +369,7 @@ def fetch_all(companies: Iterable[dict], sources: dict | None = None,
             internship_cities=list(youth.get("internship_cities") or []),
             session=session,
             queries=list(youth.get("queries") or []),
+            internship_queries=list(youth.get("internship_queries") or []),
         ))
     jobsforce = (sources or {}).get("jobsforceindia") or {}
     if jobsforce.get("enabled", False):
