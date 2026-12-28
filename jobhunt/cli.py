@@ -103,7 +103,7 @@ def cmd_run(args) -> int:
         if not companies:
             print("companies.yaml has no entries")
             return 1
-        jobs = fetch_all(companies)
+        jobs = fetch_all(companies, sources=cfg.get("sources", {}))
     scanned = len(jobs)
     if not scanned:
         print("no postings fetched — check the slugs in companies.yaml")
