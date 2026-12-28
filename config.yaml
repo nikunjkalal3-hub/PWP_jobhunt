@@ -138,3 +138,10 @@ sources:
       - Bhopal
       - Bhubaneswar
       - Visakhapatnam
+
+  smartrecruiters:
+    enabled: true
+    companies:
+      - {slug: continental, name: Continental}
+      - {slug: Miratech1, name: Miratech}
+      - {slug: SopraSteria1, name: Sopra Steria}
