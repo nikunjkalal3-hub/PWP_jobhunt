@@ -1,8 +1,4 @@
-"""Deterministic filter that runs BEFORE any LLM call.
-
-This is the whole cost story: ~2000 raw jobs -> ~40 candidates for ~0 rupees,
-so Claude only ever reads jobs that already passed title + location + freshness.
-"""
+"""Deterministic filter that runs BEFORE any LLM call."""
 from __future__ import annotations
 
 import re
@@ -11,6 +7,9 @@ from datetime import datetime, timedelta, timezone
 from .fetch import Job
 
 REMOTE_HINTS = ("remote", "anywhere", "work from home", "wfh", "distributed")
+INTERNSHIP_HINTS = ("intern", "internship", "apprentice")
+UNPAID_HINTS = ("unpaid", "without pay", "no stipend", "zero stipend", "volunteer position")
+PAID_HINTS = ("paid", "stipend", "₹", "inr", "compensation", "salary", "per month", "per annum")
 
 
 def _any_match(patterns: list[str], text: str) -> bool:
@@ -31,28 +30,51 @@ def _parse_date(value: str | None) -> datetime | None:
 
 
 def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
+    # An empty config is an explicit no-op; do not apply profile-specific rules.
+    if not cfg:
+        return jobs
+
     inc = cfg.get("include_titles") or [r"."]
     exc = cfg.get("exclude_titles") or []
     locs = [l.lower() for l in (cfg.get("locations") or [])]
+    internship_locs = [l.lower() for l in (cfg.get("internship_locations") or [])]
     allow_remote = bool(cfg.get("allow_remote", True))
     max_age = cfg.get("max_age_days")
     cutoff = datetime.now(timezone.utc) - timedelta(days=max_age) if max_age else None
 
-    kept, stats = [], {"title": 0, "location": 0, "age": 0}
+    kept, stats = [], {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0}
     for j in jobs:
-        if not _any_match(inc, j.title) or (exc and _any_match(exc, j.title)):
+        title = j.title or ""
+        description = j.description or ""
+        if not _any_match(inc, title) or (exc and _any_match(exc, title)):
             stats["title"] += 1
             continue
 
+        is_internship = any(h in title.lower() for h in INTERNSHIP_HINTS)
+        location_text = (j.location or "").lower()
+        if is_internship:
+            if internship_locs and not any(loc in location_text for loc in internship_locs):
+                stats["internship"] += 1
+                continue
+            pay_text = f"{description} {j.salary or ''}".lower()
+            if any(h in pay_text for h in UNPAID_HINTS) or not any(
+                h in pay_text for h in PAID_HINTS
+            ):
+                stats["internship"] += 1
+                continue
+
         if locs:
-            hay = f"{j.location} {j.title}".lower()
+            hay = f"{location_text} {title}".lower()
             is_remote = allow_remote and any(h in hay for h in REMOTE_HINTS)
-            if not is_remote and not any(l in hay for l in locs):
+            if not is_remote and not any(loc in hay for loc in locs):
                 stats["location"] += 1
                 continue
 
         if cutoff:
             posted = _parse_date(j.posted_at)
+            if posted is None and cfg.get("require_posted_date", False):
+                stats["unknown_date"] += 1
+                continue
             if posted and posted < cutoff:
                 stats["age"] += 1
                 continue
@@ -60,5 +82,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         kept.append(j)
 
     print(f"  prefilter: {len(jobs)} -> {len(kept)} "
-          f"(dropped title={stats['title']} location={stats['location']} stale={stats['age']})")
+          f"(dropped title={stats['title']} location={stats['location']} "
+          f"internship={stats['internship']} stale={stats['age']} "
+          f"unknown_date={stats['unknown_date']})")
     return kept

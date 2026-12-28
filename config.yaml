@@ -1,70 +1,59 @@
-# jobhunt configuration. Everything tunable lives here — no editing Python.
-#
-# Tune `filters` first. It is deterministic, free, and it is what keeps the
-# LLM bill small: roughly 2000 raw postings -> 40 candidates before a single
-# token is spent.
+# India-based Java / Spring Boot fresher job-search configuration.
+# Personal profile.json, resume and .env stay local; never commit them.
 
 filters:
-  # Title regexes, matched case-insensitively against the job title only.
-  # A title must match at least one include AND zero excludes.
-  #
-  # Gotcha: "sde" as a bare regex does NOT match "Software Development
-  # Engineer" — different words entirely. Use \bsde\b for the acronym and
-  # list the spelled-out variants separately, as below.
   include_titles:
-    - '\bsoftware\s+developer\b'
-    - '\bsoftware\s+engineer\b'
-    - '\bjava\s+(backend\s+)?developer\b'
-    - '\bjava\s+trainee\b'
-    - '\bjava\s+engineer\b'
+    - '\bjava\b.*\b(developer|engineer|programmer)\b'
+    - '\b(developer|engineer)\b.*\bjava\b'
+    - '\bspring\s*boot\b'
+    - '\bsoftware\s+(developer|engineer)\b'
     - '\bbackend\s+developer\b'
-    - '\bback-end\s+developer\b'
+    - '\bback[- ]end\s+developer\b'
     - '\bapplication\s+developer\b'
-    - '\bspring\s+boot\s+developer\b'
     - '\b(junior|associate|graduate|entry[- ]level)\b.*\b(software|java|backend|back-end|application)\b.*\b(developer|engineer)\b'
+    - '\bjava\s+trainee\b'
 
   exclude_titles:
     - '\b(staff|principal|distinguished|fellow|architect)\b'
     - '\bsenior\b'
-    - '\b(director|vp|vice president|head of|chief|cto)\b'
+    - '\b(ii|iii|iv)\b'
+    - '\b(lead|director|vp|vice president|head of|chief|cto)\b'
     - '\b(manager|management)\b'
-    - '\b(intern|internship|apprentice)\b'
     - '\b(sales|account executive|marketing|recruit|support|success)\b'
-    - '\b(frontend|front-end|ios|android|mobile|game|designer)\b'
+    - '\b(frontend|front-end|ios|android|mobile|game|designer|data scientist)\b'
     - '\b(network|networking|platform|infrastructure|distributed systems|site reliability|kernel|embedded|firmware)\b'
 
-  # Substrings matched against "<location> <title>", case-insensitive.
-  # Remote roles pass independently when allow_remote is true.
+  internship_locations:
+    - ahmedabad
+    - gandhinagar
+
   locations:
     - ahmedabad
     - gandhinagar
     - surat
     - vadodara
+    - baroda
     - rajkot
     - anand
     - bhavnagar
     - jamnagar
     - mehsana
+    - himmatnagar
     - himatnagar
     - jaipur
     - indore
     - mumbai
 
-  # If true, anything reading as remote passes the location gate.
   allow_remote: true
+  max_age_days: 1
+  require_posted_date: true
 
-  # Drop postings older than this. Set to null to disable.
-  # Boards often re-stamp `updated_at`, so this is a soft signal, not a promise.
-  max_age_days: 30
+screen_batch_size: 8
+screen_jd_chars: 1800
+draft_jd_chars: 6000
+score_threshold: 7.0
+max_per_digest: 8
 
-# --- LLM stages -------------------------------------------------------------
-screen_batch_size: 8      # jobs per screening call. Higher = cheaper, sloppier.
-screen_jd_chars: 1400     # JD truncation for screening
-draft_jd_chars: 6000      # JD truncation for drafting
-score_threshold: 7.0      # below this, no draft and no digest slot
-max_per_digest: 5         # hard cap on expensive draft calls per run
-
-# --- paths ------------------------------------------------------------------
 companies_file: companies.yaml
 profile_file: profile.json
 seen_file: seen.json
