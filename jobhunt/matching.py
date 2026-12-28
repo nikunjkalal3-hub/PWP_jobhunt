@@ -53,6 +53,7 @@ EXP_RANGE = re.compile(
 )
 EXP_MIN = re.compile(r"\b(?:minimum|min\.?|at least|more than)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)", re.I)
 EXP_ANY = re.compile(r"\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:professional\s+)?experience\b", re.I)
+EXP_MENTION = re.compile(r"\bexperience\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)|\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:preferred|desired)\b", re.I)
 MANDATORY = re.compile(r"\b(required|mandatory|must have|minimum|at least|need to have)\b", re.I)
 INDIA_LOCATIONS = (
     "india", "ahmedabad", "gandhinagar", "delhi", "gurgaon", "gurugram",
@@ -85,6 +86,11 @@ def _experience_requirement(text: str) -> tuple[float, list[str], bool]:
     if not years:
         for match in EXP_ANY.finditer(text):
             years.append((float(match.group(1)), float(match.group(1))))
+    if not years:
+        for match in EXP_MENTION.finditer(text):
+            value = match.group(1) or match.group(2)
+            if value is not None:
+                years.append((float(value), float(value)))
 
     if SENIOR_TITLE.search(text[:180]):
         return 0.0, ["Senior/lead-level role is not suitable for a fresher"], True
