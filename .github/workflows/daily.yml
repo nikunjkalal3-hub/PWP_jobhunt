@@ -12,7 +12,7 @@ on:
       dry_run:
         description: "Skip the email, just build the digest artifact"
         type: boolean
-        default: false
+        default: true
 
 # Two runs sharing one dedupe store would race. Queue them instead.
 concurrency:
@@ -39,10 +39,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: seen.json
-          # Versioned namespace migrates the previous cache; Store drops legacy null-score rows.
-          key: jobhunt-seen-v2-${{ github.run_id }}
+          # v3 starts a clean screening history; do not restore v1/v2 caches.
+          key: jobhunt-seen-v3-${{ github.run_id }}
           restore-keys: |
-            jobhunt-seen-
+            jobhunt-seen-v3-
 
       - uses: actions/setup-python@v5
         with:
