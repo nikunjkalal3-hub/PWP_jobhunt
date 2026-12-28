@@ -2,6 +2,7 @@
 # Personal profile.json, resume and .env stay local; never commit them.
 
 filters:
+  # Broad software-development entry titles; AI screening verifies Java/backend fit.
   include_titles:
     - '\bjava\b.*\b(developer|engineer|programmer)\b'
     - '\b(developer|engineer)\b.*\bjava\b'
