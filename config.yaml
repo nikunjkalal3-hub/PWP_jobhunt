@@ -14,6 +14,8 @@ filters:
     - '\bapplication\s+developer\b'
     - '\b(junior|associate|graduate|entry[- ]level)\b.*\b(software|java|backend|back-end|application)\b.*\b(developer|engineer)\b'
     - '\bsde\s*[- ]?(i|1)\b'
+    - '\bassociate\s+sde\b'
+    - '\b(application|software)\s+development\s+(associate|analyst)\b'
     - '\bgraduate\s+(software\s+)?(engineer|trainee)\b'
     - '\b(software|java|developer)\s+trainee\b'
     - '\btrainee\s+(software|java|developer|programmer)\b'
