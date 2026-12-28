@@ -299,6 +299,7 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
         for future in as_completed(futures):
             jobs.extend(future.result())
     unique = {job.job_id: job for job in jobs}
+    print(f"  JobsForce India total: {len(unique)} unique jobs from {len(searches)} searches")
     return list(unique.values())
 
 ENDPOINTS = {
