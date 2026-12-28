@@ -124,6 +124,10 @@ python -m jobhunt run --no-draft         # screen only, skip the expensive pass
 
 ---
 
+## Additional India engineering boards
+
+The configured public ATS sources also include Hevo Data (`hevodata`), Meesho (`meesho`), Atlan (`atlan`), Sigmoid (`sigmoid`) and Glance (`glance`). These are fetched from their public Lever, Ashby or Greenhouse boards; the normal title, India-location and freshness filters still apply.
+
 ## Picking providers
 
 Screening reads hundreds of jobs and wants the cheapest decent model. Drafting
