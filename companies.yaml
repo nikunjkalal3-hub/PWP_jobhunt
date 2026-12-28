@@ -30,3 +30,13 @@ companies:
   - {ats: ashby,      slug: ramp,        name: Ramp}
   - {ats: ashby,      slug: linear,      name: Linear}
   - {ats: ashby,      slug: vanta,       name: Vanta}
+
+  # Verified India-facing Lever boards
+  - {ats: lever,      slug: drivetrain, name: Drivetrain}
+  - {ats: lever,      slug: neuron7,    name: Neuron7}
+  - {ats: lever,      slug: onehouse,   name: Onehouse}
+  - {ats: lever,      slug: netomi,     name: Netomi}
+
+  # Verified Ashby boards with India / remote roles
+  - {ats: ashby,      slug: secfix,     name: Secfix}
+  - {ats: ashby,      slug: sophos,     name: Sophos}
