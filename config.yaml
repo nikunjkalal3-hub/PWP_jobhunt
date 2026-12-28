@@ -114,6 +114,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
+    queries: ["Java", "Backend Developer"]
     include_remote: true
     cities:
       - Ahmedabad
