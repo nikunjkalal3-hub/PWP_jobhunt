@@ -18,6 +18,7 @@ from . import llm, mailer
 from .fetch import fetch_all
 from .smartrecruiters import fetch_smartrecruiters
 from .workday import fetch_workday
+from .oracle import fetch_oracle
 from .mock import fetch_all_mock
 from .prefilter import prefilter
 from .providers import LLMError, resolve
@@ -113,6 +114,10 @@ def cmd_run(args) -> int:
         wd_cfg = (cfg.get("sources", {}) or {}).get("workday") or {}
         if wd_cfg.get("enabled", False):
             jobs.extend(fetch_workday(list(wd_cfg.get("boards") or [])))
+            jobs = list({job.job_id: job for job in jobs}.values())
+        oracle_cfg = (cfg.get("sources", {}) or {}).get("oracle") or {}
+        if oracle_cfg.get("enabled", False):
+            jobs.extend(fetch_oracle(list(oracle_cfg.get("boards") or [])))
             jobs = list({job.job_id: job for job in jobs}.values())
     scanned = len(jobs)
     if not scanned:
