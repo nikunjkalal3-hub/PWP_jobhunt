@@ -7,6 +7,8 @@ on:
     # GitHub's scheduler is best-effort and can lag by several minutes under
     # load — that is fine for a job digest, do not tighten it.
     - cron: "30 0 * * 1-5"
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -83,7 +85,7 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.dry_run }}" != "false" ]; then
             python -m jobhunt run
           else
             python -m jobhunt run --send
