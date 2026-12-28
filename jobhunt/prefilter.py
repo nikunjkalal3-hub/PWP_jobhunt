@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from .fetch import Job
 
 REMOTE_HINTS = ("remote", "anywhere", "work from home", "wfh", "distributed")
-INDIA_REMOTE_RE = re.compile(r"\\bindia\\b|\\bremote\\s*[-(]?\\s*in\\b", re.I)
+INDIA_REMOTE_RE = re.compile(r"\bindia\b|\bremote\s*[-(]?\s*in\b", re.I)
 INTERNSHIP_HINTS = ("intern", "internship", "apprentice")
 UNPAID_HINTS = ("unpaid", "without pay", "no stipend", "zero stipend", "volunteer position")
 PAID_HINTS = ("paid", "stipend", "₹", "inr", "compensation", "salary", "per month", "per annum")
@@ -44,18 +44,27 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     cutoff = datetime.now(timezone.utc) - timedelta(days=max_age) if max_age else None
 
     kept, stats = [], {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0}
+    samples = {key: [] for key in stats}
+
+    def reject(reason: str, job: Job) -> None:
+        stats[reason] += 1
+        if len(samples[reason]) < 2:
+            samples[reason].append(
+                f"{job.company} | {job.title} | {job.location or 'location missing'} "
+                f"| posted={job.posted_at or 'date missing'}"
+            )
     for j in jobs:
         title = j.title or ""
         description = j.description or ""
         if not _any_match(inc, title) or (exc and _any_match(exc, title)):
-            stats["title"] += 1
+            reject("title", j)
             continue
 
         is_internship = any(h in title.lower() for h in INTERNSHIP_HINTS)
         location_text = (j.location or "").lower()
         if is_internship:
             if internship_locs and not any(loc in location_text for loc in internship_locs):
-                stats["internship"] += 1
+                reject("internship", j)
                 continue
             pay_text = f"{description} {j.salary or ''}".lower()
             if any(h in pay_text for h in UNPAID_HINTS) or not any(
@@ -69,16 +78,16 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             remote_is_india = bool(INDIA_REMOTE_RE.search(location_text))
             is_allowed_city = any(loc in location_text for loc in locs)
             if not is_allowed_city and not (is_remote and remote_is_india):
-                stats["location"] += 1
+                reject("location", j)
                 continue
 
         if cutoff:
             posted = _parse_date(j.posted_at)
             if posted is None and cfg.get("require_posted_date", False):
-                stats["unknown_date"] += 1
+                reject("unknown_date", j)
                 continue
             if posted and posted < cutoff:
-                stats["age"] += 1
+                reject("age", j)
                 continue
 
         kept.append(j)
@@ -87,4 +96,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
           f"(dropped title={stats['title']} location={stats['location']} "
           f"internship={stats['internship']} stale={stats['age']} "
           f"unknown_date={stats['unknown_date']})")
+    for reason, examples in samples.items():
+        if examples:
+            print(f"  filter sample [{reason}]: " + " || ".join(examples))
     return kept
