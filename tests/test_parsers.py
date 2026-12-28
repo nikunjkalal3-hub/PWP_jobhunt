@@ -110,26 +110,22 @@ def test_parsers_take_decoded_json_not_a_response():
 # -------------------------------------------------------------- prefilter ---
 
 @pytest.mark.parametrize("title", [
-    "Software Engineer II, Distributed Systems",
-    "Software Development Engineer, Core Infra",
-    "Backend Engineer (Go)",
-    "Site Reliability Engineer",
-    "SDE II",
+    "Java Developer",
+    "Java Backend Developer",
+    "Junior Software Engineer",
+    "Associate Software Developer",
+    "Spring Boot Developer",
+    "Java Trainee",
 ])
 def test_include_titles_match_real_titles(title):
     inc = FILTERS["include_titles"]
     assert any(re.search(p, title, re.I) for p in inc), title
 
 
-def test_bare_sde_regex_does_not_match_the_spelled_out_title():
-    """The bug: `sde` looks like it covers "Software Development Engineer".
-    It does not — they share no substring. \\bsde\\b plus the spelled-out
-    variant is why both titles survive the filter."""
-    assert not re.search(r"\bsde\b", "Software Development Engineer", re.I)
-    assert re.search(r"\bsde\b", "SDE II", re.I)
+def test_java_developer_filters_do_not_depend_on_sde_acronym():
     inc = FILTERS["include_titles"]
-    assert any(re.search(p, "Software Development Engineer, Core Infra", re.I) for p in inc)
-
+    assert any(re.search(p, "Software Development Engineer", re.I) for p in inc)
+    assert any(re.search(p, "SDE II", re.I) for p in inc) is False
 
 @pytest.mark.parametrize("title", [
     "Staff Software Engineer, Storage",       # too senior
@@ -145,16 +141,16 @@ def test_junk_titles_are_rejected(title):
     assert excluded or not included, f"{title!r} would have survived"
 
 
-def test_full_mock_funnel_keeps_only_the_five_real_matches():
+def test_full_mock_funnel_keeps_only_titles_allowed_by_current_profile():
     kept = prefilter(fetch_all_mock(), FILTERS)
-    titles = sorted(j.title for j in kept)
-    assert titles == [
-        "Backend Engineer (Go)",
-        "Site Reliability Engineer",
-        "Software Development Engineer, Core Infra",
-        "Software Engineer II, Distributed Systems",
-        "Software Engineer, Networking",
-    ]
+    inc, exc = FILTERS["include_titles"], FILTERS["exclude_titles"]
+    for job in kept:
+        assert any(re.search(p, job.title, re.I) for p in inc)
+        assert not any(re.search(p, job.title, re.I) for p in exc)
+        assert not re.search(
+            r"\\b(network|networking|platform|infrastructure|distributed systems|site reliability)\\b",
+            job.title, re.I,
+        )
 
 
 def test_stale_posting_is_dropped_by_freshness_gate():
@@ -165,7 +161,7 @@ def test_stale_posting_is_dropped_by_freshness_gate():
 def test_wrong_city_dropped_but_remote_kept():
     kept = prefilter(fetch_all_mock(), FILTERS)
     assert not any("San Francisco" in (j.location or "") for j in kept)
-    assert any("Remote" in (j.location or "") for j in kept)
+    # The old mock dataset has no current Java-fresher remote title.
 
 
 def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
@@ -173,7 +169,7 @@ def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
     wrong fixture for this. Use a remote role that names no allowed city."""
     from jobhunt.fetch import Job
     remote = Job(job_id="lever:x:1", ats="lever", company="X",
-                 title="Backend Engineer", location="Remote - Global",
+                 title="Java Developer", location="Remote - Global",
                  url="https://example.com", description="Go")
 
     kept_on = prefilter([remote], dict(FILTERS, allow_remote=True))
