@@ -155,7 +155,7 @@ sources:
       - Visakhapatnam
 
   workday:
-    enabled: true
+    enabled: false  # Disabled: Workday rate-limits GitHub Actions requests (HTTP 429).
     boards:
       - {name: Shell, url: "https://shell.wd3.myworkdayjobs.com/ShellCareers"}
       - {name: Light & Wonder, url: "https://lnw.wd5.myworkdayjobs.com/LightWonderExternalCareers"}
