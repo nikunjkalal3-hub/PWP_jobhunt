@@ -179,8 +179,12 @@ def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
     kept_on = prefilter([remote], dict(FILTERS, allow_remote=True))
     kept_off = prefilter([remote], dict(FILTERS, allow_remote=False))
 
-    assert len(kept_on) == 1
+    # A generic/global remote label does not establish India eligibility.
+    assert kept_on == []
     assert kept_off == []
+
+    remote.location = "Remote - India"
+    assert len(prefilter([remote], dict(FILTERS, allow_remote=True))) == 1
 
 
 def test_empty_filters_keep_everything():
