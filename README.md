@@ -89,7 +89,8 @@ filters:
   exclude_titles: ['\b(staff|principal)\b', '\b(manager)\b', ...]
   locations: [bangalore, bengaluru, india]
   allow_remote: true
-  primary_age_days: 1\n  max_age_days: 7
+  primary_age_days: 1
+  max_age_days: 7
 score_threshold: 7.0
 max_per_digest: 5
 ```
