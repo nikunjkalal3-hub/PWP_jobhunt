@@ -46,11 +46,20 @@ def test_config_keeps_only_configured_cities_or_remote():
         _job("Java Developer", "Ahmedabad, Gujarat"),
         _job("Java Developer", "Mumbai, Maharashtra"),
         _job("Java Developer", "Bengaluru, Karnataka"),
+        _job("Java Developer", "Noida, Uttar Pradesh"),
+        _job("Java Developer", "Gurugram, Haryana"),
+        _job("Java Developer", "Lucknow, Uttar Pradesh"),
+        _job("Java Developer", "Jaipur, Rajasthan"),
+        _job("Java Developer", "Chennai, Tamil Nadu"),
+        _job("Java Developer", "Surat, Gujarat"),
+        _job("Java Developer", "Rajkot, Gujarat"),
         _job("Java Developer", "Remote - India"),
     ]
     kept = prefilter(jobs, cfg)
     assert [job.location for job in kept] == [
-        "Ahmedabad, Gujarat", "Mumbai, Maharashtra", "Remote - India"
+        "Ahmedabad, Gujarat", "Mumbai, Maharashtra", "Bengaluru, Karnataka",
+        "Noida, Uttar Pradesh", "Gurugram, Haryana", "Lucknow, Uttar Pradesh",
+        "Jaipur, Rajasthan", "Chennai, Tamil Nadu", "Remote - India"
     ]
 
 
