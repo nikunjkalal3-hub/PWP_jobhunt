@@ -21,9 +21,6 @@ companies:
   - {ats: greenhouse, slug: coinbase,    name: Coinbase}
   - {ats: greenhouse, slug: reddit,      name: Reddit}
   - {ats: greenhouse, slug: razorpaysoftwareprivatelimited, name: Razorpay}
-  - {ats: greenhouse, slug: browserstack, name: BrowserStack}
-  - {ats: greenhouse, slug: postman, name: Postman}
-  - {ats: greenhouse, slug: leadsquared, name: LeadSquared}
 
   # India-founded / India engineering employers
   - {ats: lever,      slug: freshworks,  name: Freshworks}
