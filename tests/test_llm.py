@@ -141,6 +141,33 @@ def test_draft_truncates_at_a_larger_limit():
 
 # ------------------------------------------------------- score plumbing ----
 
+def test_ai_score_is_blended_with_deterministic_match_and_breakdown_is_sent():
+    jobs = make_jobs(1)
+    jobs[0].match_score = 80.0
+    jobs[0].match_breakdown = {
+        "total": 80.0, "matched_skills": ["Java", "Spring Boot"],
+        "hard_disqualifier": False,
+    }
+    stub = StubProvider([scores_reply(jobs, score=10.0, reason="strong fit")])
+
+    llm.screen(jobs, PROFILE, provider=stub, model="m")
+
+    assert jobs[0].score == 8.7
+    assert stub.payload()[0]["deterministic_match"]["total"] == 80.0
+    assert jobs[0].match_breakdown["ai_score"] == 10.0
+
+
+def test_ai_cannot_override_a_hard_experience_disqualifier():
+    jobs = make_jobs(1)
+    jobs[0].match_score = 49.0
+    jobs[0].match_breakdown = {"hard_disqualifier": True, "matched_skills": []}
+    stub = StubProvider([scores_reply(jobs, score=10.0)])
+
+    llm.screen(jobs, PROFILE, provider=stub, model="m")
+
+    assert jobs[0].score == 4.9
+
+
 def test_scores_land_on_the_right_jobs_even_when_returned_out_of_order():
     jobs = make_jobs(3)
     stub = StubProvider([json.dumps([
