@@ -169,8 +169,10 @@ def cmd_run(args) -> int:
 
     threshold = float(cfg.get("score_threshold", 7.0))
     top_n = int(cfg.get("max_per_digest", 5))
-    shortlist = sorted([j for j in screened_jobs if (j.score or 0) >= threshold],
-                       key=lambda j: j.score or 0, reverse=True)[:top_n]
+    shortlist = sorted(
+        [j for j in screened_jobs if (j.score or 0) >= threshold],
+        key=lambda j: (j.freshness_bucket == "last_7_days", -(j.score or 0)),
+    )[:top_n]
     print(f"  {len(shortlist)} scored >= {threshold}")
 
     # ---- 4. draft
