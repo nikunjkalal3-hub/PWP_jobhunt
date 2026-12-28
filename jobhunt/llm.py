@@ -155,6 +155,7 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
     batch_size = max(1, int(batch_size))
     profile_blob = json.dumps(profile, ensure_ascii=False)
 
+    screened: list[Job] = []
     for start in range(0, len(jobs), batch_size):
         batch = jobs[start:start + batch_size]
         payload = [{
@@ -191,10 +192,13 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
             except (TypeError, ValueError):
                 j.score = 0.0
             j.reason = str(r.get("reason", "")).strip()
+            screened.append(j)
 
-        print(f"  screened {min(start + batch_size, len(jobs))}/{len(jobs)}")
+        print(f"  screened {len(screened)}/{len(jobs)}")
 
-    return jobs
+    # Return only jobs with an actual model result. Unscored jobs must remain
+    # eligible for the next run instead of being permanently deduplicated.
+    return screened
 
 
 # ------------------------------------------------------------------ draft ---
