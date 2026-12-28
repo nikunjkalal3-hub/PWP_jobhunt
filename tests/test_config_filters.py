@@ -105,10 +105,10 @@ def test_india_country_level_location_is_allowed_but_indianapolis_is_not():
 def test_generic_graduate_title_requires_technical_description():
     cfg = _filters()
     technical = _job(
-        "Graduate Trainee", "Pune, India",
+        "Associate Analyst", "Pune, India",
         "Develop Java and Spring Boot services, REST APIs and backend applications."
     )
-    unrelated = _job("Graduate Trainee", "Pune, India", "Finance operations and reporting.")
+    unrelated = _job("Associate Analyst", "Pune, India", "Finance operations and reporting.")
     assert prefilter([technical, unrelated], cfg) == [technical]
 
 
