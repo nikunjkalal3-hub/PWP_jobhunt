@@ -19,7 +19,7 @@ on:
 # Two runs sharing one dedupe store would race. Queue them instead.
 concurrency:
   group: jobhunt-daily
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read         # nothing is pushed back; the store lives in the cache
