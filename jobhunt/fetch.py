@@ -126,6 +126,81 @@ def parse_ashby(slug: str, company: str, body: Any) -> list[Job]:
     return out
 
 
+def parse_youth4work(body: Any) -> list[Job]:
+    """Parse Youth4work's public India jobs API response."""
+    if isinstance(body, dict):
+        rows = body.get("results") or body.get("jobs") or body.get("data") or []
+        if isinstance(rows, dict):
+            rows = rows.get("results") or rows.get("jobs") or []
+    else:
+        rows = body or []
+    out = []
+    for j in rows:
+        if not isinstance(j, dict):
+            continue
+        jid = j.get("id") or j.get("job_id")
+        if jid is None:
+            continue
+        title = (j.get("title") or "").strip()
+        kind = str(j.get("type") or j.get("job_type") or "").lower()
+        if "intern" in kind and "intern" not in title.lower():
+            title = f"Internship: {title}"
+        city = (j.get("city") or j.get("location") or "").strip()
+        if "work-from-home" in kind or "remote" in kind:
+            city = f"Remote India {city}".strip()
+        skills = j.get("skills") or []
+        skills_text = ", ".join(str(x) for x in skills) if isinstance(skills, list) else str(skills)
+        exp = j.get("experienceYears")
+        extra = ([f"Experience: {exp} years"] if exp is not None else [])
+        if skills_text:
+            extra.append(f"Skills: {skills_text}")
+        description = str(j.get("description") or j.get("summary") or "")
+        if extra:
+            description = (description + "\n" + "\n".join(extra)).strip()
+        out.append(Job(
+            job_id=f"youth4work:{jid}", ats="youth4work",
+            company=(j.get("company") or j.get("company_name") or "Youth4work listing").strip(),
+            title=title, location=city,
+            url=j.get("url") or j.get("apply_url") or "",
+            description=description,
+            posted_at=j.get("posted") or j.get("postedAt") or j.get("created_at"),
+            salary=(str(j.get("salaryLakhsPerYear")) + " LPA"
+                    if j.get("salaryLakhsPerYear") is not None else j.get("salary")),
+        ))
+    return out
+
+
+def fetch_youth4work(cities: list[str], query: str = "Java",
+                     include_remote: bool = True,
+                     internship_cities: list[str] | None = None,
+                     session: requests.Session | None = None) -> list[Job]:
+    """Fetch public India listings; API is unauthenticated and rate-limited."""
+    sess = session or requests
+    endpoint = "https://mcp.youth4work.com/api/v1/public/tools/search_jobs"
+    searches = [(city, "full-time") for city in cities]
+    if include_remote:
+        searches.append(("", "work-from-home"))
+    searches.extend((city, "internship") for city in (internship_cities or []))
+    jobs: list[Job] = []
+    for city, kind in searches:
+        payload = {"query": query, "type": kind, "page": 1}
+        if city:
+            payload["city"] = city
+        try:
+            response = sess.post(endpoint, json=payload, headers=UA, timeout=TIMEOUT)
+            if response.status_code != 200:
+                print(f"  ! youth4work/{city or 'remote'}/{kind} -> HTTP {response.status_code}")
+                continue
+            parsed = parse_youth4work(response.json())
+            jobs.extend(parsed)
+            if parsed:
+                print(f"  Youth4work {city or 'Remote India':<20} {len(parsed):>4} jobs ({kind})")
+        except Exception as e:
+            print(f"  ! youth4work/{city or 'remote'}/{kind} -> {type(e).__name__}: {e}")
+        time.sleep(1.05)
+    return jobs
+
+
 ENDPOINTS = {
     "greenhouse": ("https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true", parse_greenhouse),
     "lever":      ("https://api.lever.co/v0/postings/{slug}?mode=json", parse_lever),
@@ -151,7 +226,8 @@ def fetch_board(ats: str, slug: str, company: str | None = None,
         return []
 
 
-def fetch_all(companies: Iterable[dict], sleep: float = 0.25) -> list[Job]:
+def fetch_all(companies: Iterable[dict], sources: dict | None = None,
+              sleep: float = 0.25) -> list[Job]:
     jobs: list[Job] = []
     session = requests.Session()
     for c in companies:
@@ -160,4 +236,13 @@ def fetch_all(companies: Iterable[dict], sleep: float = 0.25) -> list[Job]:
             print(f"  {c.get('name') or c['slug']:<28} {len(got):>4} jobs  ({c['ats']})")
         jobs.extend(got)
         time.sleep(sleep)
+    youth = (sources or {}).get("youth4work") or {}
+    if youth.get("enabled", False):
+        jobs.extend(fetch_youth4work(
+            cities=list(youth.get("cities") or []),
+            query=str(youth.get("query") or "Java"),
+            include_remote=bool(youth.get("include_remote", True)),
+            internship_cities=list(youth.get("internship_cities") or []),
+            session=session,
+        ))
     return jobs
