@@ -131,6 +131,7 @@ def cmd_run(args) -> int:
     if scorer == "keyword":
         print(f"\n[3/5] screening {len(jobs)} jobs (keyword stub — DEV ONLY)")
         llm.keyword_screen(jobs, profile)
+        screened_jobs = jobs
     else:
         try:
             provider, model = resolve("screen")
@@ -138,14 +139,14 @@ def cmd_run(args) -> int:
             print(f"\n{e}\nNo key? Run with --scorer keyword for an offline dry run.")
             return 1
         print(f"\n[3/5] screening {len(jobs)} jobs via {provider.name}/{model}")
-        llm.screen(jobs, profile,
-                   batch_size=int(cfg.get("screen_batch_size", 8)),
-                   jd_chars=int(cfg.get("screen_jd_chars", 1400)),
-                   provider=provider, model=model)
+        screened_jobs = llm.screen(jobs, profile,
+                                   batch_size=int(cfg.get("screen_batch_size", 8)),
+                                   jd_chars=int(cfg.get("screen_jd_chars", 1400)),
+                                   provider=provider, model=model)
 
     # If every batch failed, the digest would be empty and — worse — we would
     # record these jobs as seen and never show them again. Bail instead.
-    if scorer == "llm" and not any(j.score is not None for j in jobs):
+    if scorer == "llm" and not screened_jobs:
         print("\n! screening scored nothing: every batch failed.\n"
               "  Not recording these jobs, so the next run retries them.\n"
               "  Check the warnings above (bad key, rate limit, wrong model id).")
@@ -153,7 +154,7 @@ def cmd_run(args) -> int:
 
     threshold = float(cfg.get("score_threshold", 7.0))
     top_n = int(cfg.get("max_per_digest", 5))
-    shortlist = sorted([j for j in jobs if (j.score or 0) >= threshold],
+    shortlist = sorted([j for j in screened_jobs if (j.score or 0) >= threshold],
                        key=lambda j: j.score or 0, reverse=True)[:top_n]
     print(f"  {len(shortlist)} scored >= {threshold}")
 
@@ -186,10 +187,12 @@ def cmd_run(args) -> int:
             sent = True
         except Exception as e:  # bad app password, blocked port, offline
             print(f"  ! email failed ({type(e).__name__}: {e}) — digest still on disk")
+            # Keep these jobs retryable; the next run must try delivery again.
+            return 1
     else:
         print("  --send not passed, email skipped")
 
-    store.record(jobs, emailed=sent)
+    store.record(screened_jobs, emailed=sent)
     csv_path = store.export_csv(cfg.get("tracker_csv", "out/tracker.csv"))
 
     print(f"\nfunnel: {scanned} scanned -> {passed_filters} passed filters "
