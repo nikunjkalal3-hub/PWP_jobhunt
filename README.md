@@ -89,7 +89,7 @@ filters:
   exclude_titles: ['\b(staff|principal)\b', '\b(manager)\b', ...]
   locations: [bangalore, bengaluru, india]
   allow_remote: true
-  max_age_days: 30
+  max_age_days: 1
 score_threshold: 7.0
 max_per_digest: 5
 ```
@@ -214,7 +214,7 @@ jobhunt/
   cli.py         argparse: profile / run / applied / stats
 config.yaml      filters, thresholds, paths
 companies.yaml   boards to poll
-tests/           55 tests, no network, no key
+tests/           offline regression suite, no network, no key
 ```
 
 HTTP is kept out of the parsers on purpose. Each `parse_*(slug, company, body)`
