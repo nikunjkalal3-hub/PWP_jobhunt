@@ -129,12 +129,18 @@ def cmd_run(args) -> int:
     print("\n[2/5] filtering")
     jobs = prefilter(jobs, filters)
     passed_filters = len(jobs)
+    # Score the complete filtered sample before deduplication so every daily
+    # run validates ranking against live postings, including already-seen ones.
+    jobs = match_jobs(jobs, profile, filters)
+    print("  deterministic matcher: ranked filtered live postings by role, skills, backend work, experience, location and project evidence")
+    for job in jobs[:10]:
+        details = job.match_breakdown
+        matched = ", ".join(details.get("matched_skills", [])[:5]) or "no listed skills matched"
+        warnings = "; ".join(details.get("warnings", [])[:2])
+        print(f"  live match: {job.match_score:5.1f}/100 | {job.company} | {job.title} | skills: {matched}"
+              + (f" | flags: {warnings}" if warnings else ""))
     jobs = store.unseen(jobs)
     print(f"  new since last run: {len(jobs)}")
-    jobs = match_jobs(jobs, profile, filters)
-    print("  deterministic matcher: ranked by role, skills, backend work, experience, location and project evidence")
-    for job in jobs[:5]:
-        print(f"  match: {job.match_score:5.1f}/100 | {job.company} | {job.title}")
     candidates = len(jobs)
     if args.limit:
         jobs = jobs[:args.limit]
