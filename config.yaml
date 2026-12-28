@@ -27,22 +27,39 @@ filters:
     - ahmedabad
     - gandhinagar
 
+  # Gujarat: Ahmedabad and Gandhinagar only. Other major Indian job markets below.
   locations:
     - ahmedabad
     - gandhinagar
-    - surat
-    - vadodara
-    - baroda
-    - rajkot
-    - anand
-    - bhavnagar
-    - jamnagar
-    - mehsana
-    - himmatnagar
-    - himatnagar
-    - jaipur
-    - indore
+    - delhi
+    - new delhi
+    - ncr
+    - gurgaon
+    - gurugram
+    - noida
+    - greater noida
+    - ghaziabad
+    - faridabad
     - mumbai
+    - navi mumbai
+    - thane
+    - pune
+    - bengaluru
+    - bangalore
+    - hyderabad
+    - chennai
+    - kolkata
+    - jaipur
+    - lucknow
+    - indore
+    - chandigarh
+    - mohali
+    - kochi
+    - coimbatore
+    - nagpur
+    - bhopal
+    - bhubaneswar
+    - visakhapatnam
 
   allow_remote: true
   max_age_days: 1
