@@ -4,6 +4,7 @@ from __future__ import annotations
 import html
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, asdict, field
 from typing import Any, Iterable
 
@@ -174,78 +175,38 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
                      include_remote: bool = True,
                      internship_cities: list[str] | None = None,
                      session: requests.Session | None = None) -> list[Job]:
-    """Fetch public India listings; API is unauthenticated and rate-limited."""
+    """Fetch public India listings; bounded concurrency stays within API limits."""
     sess = session or requests
     endpoint = "https://mcp.youth4work.com/api/v1/public/tools/search_jobs"
     searches = [(city, "full-time") for city in cities]
     if include_remote:
         searches.append(("", "work-from-home"))
     searches.extend((city, "internship") for city in (internship_cities or []))
-    jobs: list[Job] = []
-    for city, kind in searches:
+
+    def one(search: tuple[str, str]) -> list[Job]:
+        city, kind = search
         payload = {"query": query, "type": kind, "page": 1}
         if city:
             payload["city"] = city
         try:
-            response = sess.post(endpoint, json=payload, headers=UA, timeout=TIMEOUT)
+            response = sess.post(endpoint, json=payload, headers=UA, timeout=8)
             if response.status_code != 200:
                 print(f"  ! youth4work/{city or 'remote'}/{kind} -> HTTP {response.status_code}")
-                continue
+                return []
             parsed = parse_youth4work(response.json())
-            jobs.extend(parsed)
             if parsed:
                 print(f"  Youth4work {city or 'Remote India':<20} {len(parsed):>4} jobs ({kind})")
+            return parsed
         except Exception as e:
             print(f"  ! youth4work/{city or 'remote'}/{kind} -> {type(e).__name__}: {e}")
-        time.sleep(1.05)
+            return []
+
+    jobs: list[Job] = []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(one, search) for search in searches]
+        for future in as_completed(futures):
+            jobs.extend(future.result())
     return jobs
-
-
-def parse_jobsforceindia(body: Any) -> list[Job]:
-    """Parse JobsForce India's public read-only job search API."""
-    rows = []
-    if isinstance(body, dict):
-        rows = body.get("jobs") or body.get("results") or body.get("data") or []
-        if isinstance(rows, dict):
-            rows = rows.get("jobs") or rows.get("results") or []
-    out = []
-    for j in rows:
-        if not isinstance(j, dict):
-            continue
-        jid = j.get("id") or j.get("job_id")
-        if jid is None:
-            continue
-        hiring = j.get("hiring") or {}
-        if isinstance(hiring, dict) and hiring.get("type") == "agency":
-            company = "Confidential client via JobsForce India"
-        else:
-            company = str(j.get("company") or j.get("company_name") or "JobsForce India listing")
-        title = str(j.get("title") or "").strip()
-        city = j.get("city") or j.get("location") or ""
-        if isinstance(city, dict):
-            city = city.get("name") or city.get("city") or ""
-        work_mode = str(j.get("work_mode") or j.get("workMode") or "").lower()
-        if "remote" in work_mode:
-            city = f"Remote India {city}".strip()
-        skills = j.get("skills") or []
-        skills_text = ", ".join(str(x) for x in skills) if isinstance(skills, list) else str(skills)
-        exp = j.get("experience_years")
-        extra = ([f"Experience: {exp} years"] if exp is not None else [])
-        if skills_text:
-            extra.append(f"Skills: {skills_text}")
-        description = str(j.get("description") or j.get("summary") or "")
-        if extra:
-            description = (description + "\n" + "\n".join(extra)).strip()
-        out.append(Job(
-            job_id=f"jobsforceindia:{jid}", ats="jobsforceindia",
-            company=company, title=title, location=str(city).strip(),
-            url=j.get("url") or j.get("apply_url") or "",
-            description=description,
-            posted_at=j.get("posted_at") or j.get("posted") or j.get("created_at"),
-            salary=j.get("salary") or j.get("salary_range") or j.get("pay_range"),
-        ))
-    return out
-
 
 def fetch_jobsforceindia(cities: list[str], query: str = "Java",
                          include_remote: bool = True,
@@ -256,8 +217,9 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
     searches = [(city, False) for city in cities]
     if include_remote:
         searches.append(("", True))
-    jobs: list[Job] = []
-    for city, remote in searches:
+
+    def one(search: tuple[str, bool]) -> list[Job]:
+        city, remote = search
         params = {
             "q": query, "fresher": "true", "experience_years": 0,
             "posted_within_days": 1, "page": 1, "per_page": 20,
@@ -267,19 +229,24 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
         if remote:
             params["work_mode"] = "remote"
         try:
-            response = sess.get(endpoint, params=params, headers=UA, timeout=TIMEOUT)
+            response = sess.get(endpoint, params=params, headers=UA, timeout=8)
             if response.status_code != 200:
                 print(f"  ! jobsforceindia/{city or 'remote'} -> HTTP {response.status_code}")
-                continue
+                return []
             parsed = parse_jobsforceindia(response.json())
-            jobs.extend(parsed)
             if parsed:
                 print(f"  JobsForce India {city or 'Remote India':<20} {len(parsed):>4} jobs")
+            return parsed
         except Exception as e:
             print(f"  ! jobsforceindia/{city or 'remote'} -> {type(e).__name__}: {e}")
-        time.sleep(0.25)
-    return jobs
+            return []
 
+    jobs: list[Job] = []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(one, search) for search in searches]
+        for future in as_completed(futures):
+            jobs.extend(future.result())
+    return jobs
 
 ENDPOINTS = {
     "greenhouse": ("https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true", parse_greenhouse),
