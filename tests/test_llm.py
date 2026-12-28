@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from jobhunt import llm, providers
 from jobhunt.fetch import Job
 from jobhunt.providers import LLMError, Provider
+from jobhunt.store import Store
 
 PROFILE = {"core_skills": ["Go", "Kubernetes"], "target_titles": ["Backend Engineer"],
            "seniority": "mid", "years_experience": 3}
@@ -352,3 +353,63 @@ def test_both_stages_ask_for_json_mode_and_leave_room_for_thinking():
 def test_providers_without_document_support_say_so():
     with pytest.raises(providers.UnsupportedDocument):
         providers.GroqProvider().complete_document("m", "prompt", b"%PDF", 100)
+
+
+
+# ------------------------------------------- retry + dedupe regressions -----
+
+def test_gemini_retries_transient_503_then_succeeds(monkeypatch):
+    class Response:
+        def __init__(self, status_code, payload=None, text="busy"):
+            self.status_code = status_code
+            self._payload = payload or {}
+            self.text = text
+
+        def json(self):
+            return self._payload
+
+    replies = [
+        Response(503),
+        Response(200, {"candidates": [{"content": {"parts": [{"text": "[]"}]},
+                                      "finishReason": "STOP"}]}, text="ok"),
+    ]
+    calls = []
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(providers.requests, "post",
+                        lambda *args, **kwargs: (calls.append(kwargs) or replies.pop(0)))
+    monkeypatch.setattr(providers.time, "sleep", lambda _: None)
+
+    assert providers.GeminiProvider()._post("test-model", {}) == "[]"
+    assert len(calls) == 2
+
+
+def test_screen_returns_only_jobs_with_actual_scores():
+    jobs = make_jobs(4)
+    stub = StubProvider([LLMError("HTTP 503"), scores_reply(jobs[2:])])
+
+    screened = llm.screen(jobs, PROFILE, batch_size=2, provider=stub, model="m")
+
+    assert [j.job_id for j in screened] == [jobs[2].job_id, jobs[3].job_id]
+    assert [j.score for j in jobs[:2]] == [None, None]
+
+
+def test_store_releases_legacy_unscored_jobs_and_keeps_scored_ones(tmp_path):
+    path = tmp_path / "seen.json"
+    path.write_text(json.dumps({
+        "unscored": {"score": None, "title": "Retry me"},
+        "scored": {"score": 5.0, "title": "Keep me"},
+    }), encoding="utf-8")
+
+    store = Store(path)
+
+    assert "unscored" not in store.data
+    assert "scored" in store.data
+
+
+def test_store_never_records_a_job_without_a_score(tmp_path):
+    store = Store(tmp_path / "seen.json")
+    job = make_jobs(1)[0]
+
+    store.record([job], emailed=False)
+
+    assert store.data == {}
