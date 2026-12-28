@@ -46,6 +46,21 @@ def _card(j: Job) -> str:
     para = lambda t: (f'<p style="margin:8px 0 0 0;color:{TEXT};font-size:14px;'
                       f'line-height:1.6;">{html.escape(t)}</p>') if t else ""
 
+    breakdown = j.match_breakdown or {}
+    match_rows = [
+        f"Role relevance: {breakdown.get('role_relevance', 0):.0f}/20",
+        f"Java/skill match: {breakdown.get('skill_match', 0):.0f}/25",
+        f"Backend responsibilities: {breakdown.get('backend_responsibilities', 0):.0f}/20",
+        f"Fresher suitability: {breakdown.get('fresher_suitability', 0):.0f}/20",
+        f"Location: {breakdown.get('location', 0):.0f}/10",
+        f"Projects/education: {breakdown.get('project_education', 0):.0f}/5",
+    ] if breakdown else []
+    matched = breakdown.get("matched_skills") or []
+    if matched:
+        match_rows.append("Matched skills: " + ", ".join(matched[:8]))
+    match_rows.extend("Warning: " + str(flag) for flag in (breakdown.get("warnings") or []))
+    match_html = _section("Match breakdown", _bullets(match_rows))
+
     cover = d.get("cover_note")
     cover_html = ""
     if cover:
@@ -63,6 +78,7 @@ def _card(j: Job) -> str:
   <div style="color:{MUTED};font-size:13px;margin-top:5px;">{html.escape(meta)}</div>
   <div style="display:inline-block;margin-top:8px;padding:3px 8px;border-radius:999px;background:#262b36;color:{TEXT};font-size:11px;font-weight:700;">{"Posted in last 24 hours" if j.freshness_bucket == "last_24_hours" else "Posted 2–7 days ago"}</div>
   {para(j.reason or "")}
+  {match_html}
   {_section("Why it fits", para(d.get("fit_summary", "")))}
   {_section("Resume bullets for this role", _bullets(d.get("tailored_bullets", [])))}
   {_section("Honest gaps", _bullets(d.get("gaps", [])))}
