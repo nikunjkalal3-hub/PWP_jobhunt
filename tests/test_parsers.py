@@ -126,15 +126,11 @@ def test_include_titles_match_real_titles(title):
     assert any(re.search(p, title, re.I) for p in inc), title
 
 
-def test_bare_sde_regex_does_not_match_the_spelled_out_title():
-    """The bug: `sde` looks like it covers "Software Development Engineer".
-    It does not — they share no substring. \\bsde\\b plus the spelled-out
-    variant is why both titles survive the filter."""
-    assert not re.search(r"\bsde\b", "Software Development Engineer", re.I)
-    assert re.search(r"\bsde\b", "SDE II", re.I)
+def test_java_developer_filters_do_not_depend_on_sde_acronym():
+    """Java/software-engineer targeting must work without relying on SDE."""
     inc = FILTERS["include_titles"]
-    assert any(re.search(p, "Software Development Engineer, Core Infra", re.I) for p in inc)
-
+    assert any(re.search(p, "Java Developer", re.I) for p in inc)
+    assert any(re.search(p, "Software Engineer", re.I) for p in inc)
 
 @pytest.mark.parametrize("title", [
     "Staff Software Engineer, Storage",       # too senior
