@@ -22,12 +22,7 @@ companies:
   - {ats: greenhouse, slug: reddit,      name: Reddit}
 
   # India-founded / India engineering employers
-  - {ats: greenhouse, slug: razorpay,    name: Razorpay}
-  - {ats: greenhouse, slug: postman,     name: Postman}
-  - {ats: greenhouse, slug: browserstack,name: BrowserStack}
-  - {ats: greenhouse, slug: leadsquared, name: LeadSquared}
   - {ats: lever,      slug: freshworks,  name: Freshworks}
-  - {ats: lever,      slug: hasura,      name: Hasura}
   - {ats: ashby,      slug: sarvam,      name: Sarvam AI}
 
   # Other global boards
