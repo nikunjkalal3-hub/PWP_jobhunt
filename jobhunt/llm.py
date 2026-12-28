@@ -287,21 +287,15 @@ def draft(jobs: list[Job], profile: dict, jd_chars: int = 6000,
 # ------------------------------------------------- offline scorer (no API) ---
 
 def keyword_screen(jobs: list[Job], profile: dict, **_) -> list[Job]:
-    """DEV ONLY. Token-overlap stand-in so the pipeline runs with no API key.
+    """Offline deterministic matching mode; no API key or network required."""
+    from .matching import match_jobs
 
-    This is not a matcher. It cannot tell a Staff role from a new-grad one and
-    it has no idea what the words mean. It exists so `--mock --scorer keyword`
-    proves the plumbing end-to-end on a laptop with no secrets configured.
-    Never ship a digest built from these scores.
-    """
-    skills = {s.lower() for s in profile.get("core_skills", []) if s}
-    titles = [t.lower() for t in profile.get("target_titles", []) if t]
-    for j in jobs:
-        blob = f"{j.title} {j.description}".lower()
-        hits = sorted(s for s in skills if s in blob)
-        overlap = len(hits) / max(len(skills), 1)
-        title_bonus = 2.5 if any(t in j.title.lower() for t in titles) else 0.0
-        j.score = round(min(10.0, overlap * 12 + title_bonus), 1)
-        j.reason = ("[keyword stub] matched: " + ", ".join(hits[:5])) if hits \
-            else "[keyword stub] no skill overlap"
-    return jobs
+    ranked = match_jobs(jobs, profile)
+    for job in ranked:
+        job.score = round((job.match_score or 0.0) / 10.0, 1)
+        matched = ", ".join(job.match_breakdown.get("matched_skills", [])[:5])
+        job.reason = (
+            f"Deterministic match {job.match_score:.0f}/100; "
+            f"matched skills: {matched or 'none'}."
+        )
+    return ranked
