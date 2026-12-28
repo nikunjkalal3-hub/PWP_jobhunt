@@ -56,3 +56,24 @@ companies:
   - {ats: greenhouse, slug: glance,      name: Glance}
   - {ats: greenhouse, slug: smartsheet, name: Smartsheet}
   - {ats: greenhouse, slug: hackerrank, name: HackerRank}
+
+  # Additional employers with India engineering presence and public ATS boards.
+  # Nonexistent/migrated slugs are logged and safely skipped by fetch_board.
+  - {ats: greenhouse, slug: 6sense,      name: 6sense}
+  - {ats: greenhouse, slug: bitgo,        name: BitGo}
+  - {ats: greenhouse, slug: bitwarden,    name: Bitwarden}
+  - {ats: greenhouse, slug: anaplan,      name: Anaplan}
+  - {ats: greenhouse, slug: coupang,      name: Coupang}
+  - {ats: greenhouse, slug: druva,        name: Druva}
+  - {ats: greenhouse, slug: fivetran,     name: Fivetran}
+  - {ats: greenhouse, slug: inmobi,       name: InMobi}
+  - {ats: greenhouse, slug: mongodb,      name: MongoDB}
+  - {ats: greenhouse, slug: nasuni,       name: Nasuni}
+  - {ats: greenhouse, slug: gitlab,       name: GitLab}
+  - {ats: lever,      slug: coupa,        name: Coupa}
+  - {ats: lever,      slug: levelai,      name: Level AI}
+  - {ats: lever,      slug: saviynt,      name: Saviynt}
+  - {ats: lever,      slug: zeta,         name: Zeta}
+  - {ats: ashby,      slug: ddn,          name: DDN}
+  - {ats: ashby,      slug: netgear,      name: NETGEAR}
+  - {ats: ashby,      slug: clickhouse,   name: ClickHouse}
