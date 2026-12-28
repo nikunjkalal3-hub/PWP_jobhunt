@@ -61,6 +61,7 @@ def _card(j: Job) -> str:
     <div style="padding-left:12px;">{_badge(j.score)}</div>
   </div>
   <div style="color:{MUTED};font-size:13px;margin-top:5px;">{html.escape(meta)}</div>
+  <div style="display:inline-block;margin-top:8px;padding:3px 8px;border-radius:999px;background:#262b36;color:{TEXT};font-size:11px;font-weight:700;">{"Posted in last 24 hours" if j.freshness_bucket == "last_24_hours" else "Posted 2–7 days ago"}</div>
   {para(j.reason or "")}
   {_section("Why it fits", para(d.get("fit_summary", "")))}
   {_section("Resume bullets for this role", _bullets(d.get("tailored_bullets", [])))}
@@ -82,7 +83,22 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict) -> tuple[
                if jobs else f"No new matches today — {today}")
 
     if jobs:
-        body = "".join(_card(j) for j in jobs)
+        fresh = [j for j in jobs if j.freshness_bucket != "last_7_days"]
+        recent = [j for j in jobs if j.freshness_bucket == "last_7_days"]
+        sections = []
+        if fresh:
+            sections.append(
+                f'<h2 style="color:{TEXT};font-size:16px;margin:20px 0 10px;">'
+                f'New in the last 24 hours ({len(fresh)})</h2>'
+                + "".join(_card(j) for j in fresh)
+            )
+        if recent:
+            sections.append(
+                f'<h2 style="color:{TEXT};font-size:16px;margin:24px 0 10px;">'
+                f'Recent opportunities · 2–7 days old ({len(recent)})</h2>'
+                + "".join(_card(j) for j in recent)
+            )
+        body = "".join(sections)
     else:
         body = (f'<div style="background:{CARD};border:1px solid {LINE};border-radius:12px;'
                 f'padding:24px;color:{MUTED};font-size:14px;">Scanned {scanned} postings, '
@@ -94,7 +110,7 @@ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="color:{TEXT};font-size:22px;font-weight:800;">Your job digest</div>
   <div style="color:{MUTED};font-size:13px;margin:6px 0 20px 0;">
     {today} · scanned {scanned} postings · {candidates} passed filters ·
-    {len(jobs)} made the cut<br>
+    {len(jobs)} made the cut ({sum(j.freshness_bucket != "last_7_days" for j in jobs)} in 24h, {sum(j.freshness_bucket == "last_7_days" for j in jobs)} older)<br>
     tracker: {stats.get('tracked', 0)} seen · {stats.get('applied', 0)} applied
   </div>
   {body}
