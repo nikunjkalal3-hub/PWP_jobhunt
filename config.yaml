@@ -106,7 +106,8 @@ sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java", "Java Developer", "Java Backend", "Spring Boot", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
+    queries: ["Java", "Spring Boot", "Backend Developer", "Software Engineer"]
+    internship_queries: ["Java", "Spring Boot"]
     include_remote: true
     cities:
       - Ahmedabad
@@ -137,7 +138,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
-    queries: ["Java", "Java Developer", "Java Backend", "Spring Boot", "Backend Developer", "Software Developer", "Software Engineer", "Associate Software Engineer", "Graduate Engineer Trainee"]
+    queries: ["Java", "Spring Boot", "Backend Developer", "Software Engineer"]
     include_remote: true
     cities:
       - Ahmedabad
