@@ -47,3 +47,10 @@ companies:
   - {ats: lever,      slug: acceldata,     name: Acceldata}
   - {ats: lever,      slug: foxitsoftware, name: Foxit}
   - {ats: lever,      slug: trackmind,     name: Trackmind}
+
+  # Additional India engineering employers with verified public ATS boards
+  - {ats: lever,      slug: hevodata,    name: Hevo Data}
+  - {ats: lever,      slug: meesho,      name: Meesho}
+  - {ats: ashby,      slug: atlan,       name: Atlan}
+  - {ats: greenhouse, slug: sigmoid,     name: Sigmoid}
+  - {ats: greenhouse, slug: glance,      name: Glance}
