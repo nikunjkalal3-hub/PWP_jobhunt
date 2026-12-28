@@ -58,6 +58,16 @@ def test_greenhouse_maps_every_field():
     assert "distributed services" in j.description
 
 
+def test_greenhouse_prefers_first_published_over_updated_at():
+    jobs = parse_greenhouse("example", "Example", {"jobs": [{
+        "id": 1, "title": "Java Developer",
+        "location": {"name": "Pune, India"},
+        "updated_at": "2026-12-28T10:00:00Z",
+        "first_published": "2026-12-20T10:00:00Z",
+    }]})
+    assert jobs[0].posted_at == "2026-12-20T10:00:00Z"
+
+
 def test_lever_concatenates_description_lists_and_additional():
     """The requirements live in lists[], not descriptionPlain. Drop the
     concatenation and every Lever job looks unqualified."""
