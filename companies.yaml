@@ -54,3 +54,5 @@ companies:
   - {ats: ashby,      slug: atlan,       name: Atlan}
   - {ats: greenhouse, slug: sigmoid,     name: Sigmoid}
   - {ats: greenhouse, slug: glance,      name: Glance}
+  - {ats: greenhouse, slug: smartsheet, name: Smartsheet}
+  - {ats: greenhouse, slug: hackerrank, name: HackerRank}
