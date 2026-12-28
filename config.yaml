@@ -77,3 +77,35 @@ profile_file: profile.json
 seen_file: seen.json
 digest_file: out/digest.html
 tracker_csv: out/tracker.csv
+
+# Public India jobs API; 21 city searches + remote + 2 local internship searches.
+sources:
+  youth4work:
+    enabled: true
+    query: Java
+    include_remote: true
+    cities:
+      - Ahmedabad
+      - Gandhinagar
+      - Delhi
+      - Gurgaon
+      - Noida
+      - Mumbai
+      - Pune
+      - Bengaluru
+      - Hyderabad
+      - Chennai
+      - Kolkata
+      - Jaipur
+      - Lucknow
+      - Indore
+      - Chandigarh
+      - Kochi
+      - Coimbatore
+      - Nagpur
+      - Bhopal
+      - Bhubaneswar
+      - Visakhapatnam
+    internship_cities:
+      - Ahmedabad
+      - Gandhinagar
