@@ -134,9 +134,8 @@ def fetch_smartrecruiters(companies: list[dict[str, str]],
         count = 0
         for row in candidates[:40]:
             try:
-                response = sess.get(
-                    f"{base}/{row['id']}", headers=UA, timeout=TIMEOUT,
-                )
+                detail_url = str(row.get("ref") or f"{base}/{row['id']}")
+                response = sess.get(detail_url, headers=UA, timeout=TIMEOUT)
                 if response.status_code != 200:
                     continue
                 detail = response.json()
