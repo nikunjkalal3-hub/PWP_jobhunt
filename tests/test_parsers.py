@@ -69,13 +69,14 @@ def test_lever_concatenates_description_lists_and_additional():
     assert "No take-home" in j.description              # additionalPlain
 
 
-def test_lever_createdAt_is_epoch_milliseconds():
-    """1.7e12 is milliseconds. Reading it as seconds dates the post to 1970
-    and the freshness filter eats the whole board without a word."""
-    two_days_ago = (datetime.now(timezone.utc) - timedelta(days=2)).date()
+def test_lever_createdAt_preserves_epoch_millisecond_timestamp():
+    """Preserve the exact posting time so a strict 24-hour filter is accurate."""
     jobs = parse_lever("quantstack", "QuantStack", mock.LEVER["quantstack"])
     j = next(j for j in jobs if j.title == "Backend Engineer (Go)")
-    assert j.posted_at == two_days_ago.isoformat()
+    raw_ts = next(x["createdAt"] for x in mock.LEVER["quantstack"]
+                  if x["text"] == "Backend Engineer (Go)")
+    expected = datetime.fromtimestamp(raw_ts / 1000, tz=timezone.utc).isoformat()
+    assert j.posted_at == expected
 
 
 def test_ashby_skips_unlisted_drafts():
@@ -123,9 +124,11 @@ def test_include_titles_match_real_titles(title):
 
 
 def test_java_developer_filters_do_not_depend_on_sde_acronym():
+    """The profile targets Java/software roles, not the unrelated SDE acronym."""
     inc = FILTERS["include_titles"]
-    assert any(re.search(p, "Software Development Engineer", re.I) for p in inc)
-    assert any(re.search(p, "SDE II", re.I) for p in inc) is False
+    assert any(re.search(p, "Java Developer", re.I) for p in inc)
+    assert any(re.search(p, "Software Engineer", re.I) for p in inc)
+    assert not any(re.search(p, "SDE II", re.I) for p in inc)
 
 @pytest.mark.parametrize("title", [
     "Staff Software Engineer, Storage",       # too senior
@@ -148,7 +151,7 @@ def test_full_mock_funnel_keeps_only_titles_allowed_by_current_profile():
         assert any(re.search(p, job.title, re.I) for p in inc)
         assert not any(re.search(p, job.title, re.I) for p in exc)
         assert not re.search(
-            r"\\b(network|networking|platform|infrastructure|distributed systems|site reliability)\\b",
+            r"\b(network|networking|platform|infrastructure|distributed systems|site reliability)\b",
             job.title, re.I,
         )
 
@@ -170,7 +173,8 @@ def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
     from jobhunt.fetch import Job
     remote = Job(job_id="lever:x:1", ats="lever", company="X",
                  title="Java Developer", location="Remote - Global",
-                 url="https://example.com", description="Go")
+                 url="https://example.com", description="Go",
+                 posted_at=datetime.now(timezone.utc).isoformat())
 
     kept_on = prefilter([remote], dict(FILTERS, allow_remote=True))
     kept_off = prefilter([remote], dict(FILTERS, allow_remote=False))

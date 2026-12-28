@@ -84,7 +84,10 @@ def parse_lever(slug: str, company: str, body: Any) -> list[Job]:
         ts = j.get("createdAt")
         posted = None
         if isinstance(ts, (int, float)):
-            posted = time.strftime("%Y-%m-%d", time.gmtime(ts / 1000))
+            # Keep the full UTC timestamp. Date-only values turn a fresh
+            # posting into midnight UTC and can falsely fail a strict 24h gate.
+            from datetime import datetime, timezone
+            posted = datetime.fromtimestamp(ts / 1000, tz=timezone.utc).isoformat()
         out.append(Job(
             job_id=f"lever:{slug}:{j.get('id')}",
             ats="lever",
