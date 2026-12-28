@@ -261,7 +261,7 @@ def test_keyword_screen_scores_without_any_provider():
     jobs[1].title = "Account Executive"
     llm.keyword_screen(jobs, PROFILE)
     assert jobs[0].score > jobs[1].score
-    assert all(j.reason.startswith("[keyword stub]") for j in jobs)
+    assert all(j.reason.startswith("Deterministic match") for j in jobs)
 
 
 def test_keyword_screen_stays_in_range_with_an_empty_profile():
