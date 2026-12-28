@@ -7,7 +7,7 @@ never guessed. Detail records supply canonical location and posting date.
 from __future__ import annotations
 
 import re
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import time
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
@@ -20,10 +20,8 @@ UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)",
       "Accept": "application/json", "Content-Type": "application/json"}
 TIMEOUT = 15
 PAGE_SIZE = 20
-MAX_PAGES_PER_QUERY = 3
-SEARCH_TERMS = ("Java", "Spring Boot", "Backend", "Software Engineer",
-                "Associate Software Engineer", "Application Developer",
-                "Graduate Engineer", "Developer Trainee")
+MAX_PAGES_PER_QUERY = 1
+SEARCH_TERMS = ("Java", "Software Engineer", "Associate Software Engineer")
 TITLE_HINT = re.compile(
     r"\b(java|spring|backend|back[- ]end|software|application|programmer|"
     r"developer|sde|associate engineer|graduate engineer)\b", re.I
@@ -125,19 +123,30 @@ def _fetch_board(board: dict[str, str],
         return []
     origin = f"https://{tenant}.{shard}.myworkdayjobs.com"
     endpoint = f"{origin}/wday/cxs/{tenant}/{site}/jobs"
+    headers = {**UA, "Origin": origin, "Referer": board_url}
     rows: dict[str, dict[str, Any]] = {}
     for term in SEARCH_TERMS:
         for page in range(MAX_PAGES_PER_QUERY):
             payload = {"appliedFacets": {}, "limit": PAGE_SIZE,
                        "offset": page * PAGE_SIZE, "searchText": term}
             try:
-                response = session.post(endpoint, json=payload, headers=UA,
+                response = session.post(endpoint, json=payload, headers=headers,
                                          timeout=TIMEOUT)
+                if response.status_code == 429:
+                    retry_after = response.headers.get("Retry-After", "4")
+                    try:
+                        delay = min(10, max(2, int(retry_after)))
+                    except ValueError:
+                        delay = 4
+                    time.sleep(delay)
+                    response = session.post(endpoint, json=payload, headers=headers,
+                                             timeout=TIMEOUT)
                 if response.status_code != 200:
                     if page == 0:
                         print(f"  ! workday/{company}/{term} -> HTTP {response.status_code}")
                     break
                 data = response.json()
+                time.sleep(0.6)
             except Exception as exc:
                 print(f"  ! workday/{company}/{term} -> {type(exc).__name__}: {exc}")
                 break
@@ -159,7 +168,8 @@ def _fetch_board(board: dict[str, str],
         path = str(row["externalPath"])
         try:
             response = session.get(f"{origin}/wday/cxs/{tenant}/{site}{path}",
-                                   headers=UA, timeout=TIMEOUT)
+                                   headers=headers, timeout=TIMEOUT)
+            time.sleep(0.6)
             if response.status_code != 200:
                 continue
             job = parse_workday(board_url, company, row, response.json())
@@ -176,9 +186,10 @@ def fetch_workday(boards: list[dict[str, str]],
     """Fetch configured Workday public career boards with bounded concurrency."""
     sess = session or requests
     jobs: list[Job] = []
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(_fetch_board, board, sess) for board in boards]
-        for future in as_completed(futures):
-            jobs.extend(future.result())
+    # Workday rate-limits aggressively; poll boards sequentially rather than
+    # multiplying requests across tenants from one hosted runner IP.
+    for board in boards:
+        jobs.extend(_fetch_board(board, sess))
+        time.sleep(1.0)
     unique = {job.job_id: job for job in jobs}
     return list(unique.values())
