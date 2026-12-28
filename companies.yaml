@@ -34,7 +34,7 @@ companies:
   # Verified India-facing Lever boards
   - {ats: lever,      slug: drivetrain, name: Drivetrain}
   - {ats: lever,      slug: neuron7,    name: Neuron7}
-  - {ats: lever,      slug: onehouse,   name: Onehouse}
+  - {ats: lever,      slug: Onehouse,   name: Onehouse}
   - {ats: lever,      slug: netomi,     name: Netomi}
 
   # Verified Ashby boards with India / remote roles
