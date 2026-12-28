@@ -236,7 +236,7 @@ def parse_jobsforceindia(body: Any) -> list[Job]:
         else:
             company = str(j.get("company") or j.get("company_name") or "JobsForce India listing")
         title = str(j.get("title") or "").strip()
-        loc = j.get("location") or {}
+        loc = j.get("location") or j.get("city") or {}
         if isinstance(loc, dict):
             city = loc.get("city") or ""
             state = loc.get("state") or ""
