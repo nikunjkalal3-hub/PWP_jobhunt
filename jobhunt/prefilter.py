@@ -95,7 +95,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             if any(h in pay_text for h in UNPAID_HINTS) or not any(
                 h in pay_text for h in PAID_HINTS
             ):
-                stats["internship"] += 1
+                reject("internship", j)
                 continue
 
         if locs:
