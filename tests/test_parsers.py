@@ -317,3 +317,45 @@ def test_jobsforceindia_uses_confidential_client_label_for_agency_jobs():
         "posted_date": "2026-12-28", "url": "https://jobsforceindia.com/jobs/agency-1"
     }]})
     assert jobs[0].company == "Confidential client via JobsForce India"
+
+def test_provider_request_retries_rate_limit_using_retry_after(monkeypatch):
+    from jobhunt.fetch import _request_with_backoff
+
+    class Response:
+        def __init__(self, status_code, headers=None):
+            self.status_code = status_code
+            self.headers = headers or {}
+
+    responses = [Response(429, {"Retry-After": "3"}), Response(200)]
+    delays = []
+
+    def request(url, **kwargs):
+        return responses.pop(0)
+
+    monkeypatch.setattr("jobhunt.fetch.time.sleep", delays.append)
+    result = _request_with_backoff(request, "https://example.com/jobs")
+
+    assert result.status_code == 200
+    assert delays == [3.0]
+
+
+def test_provider_request_stops_after_bounded_retries(monkeypatch):
+    from jobhunt.fetch import _request_with_backoff
+
+    class Response:
+        status_code = 503
+        headers = {}
+
+    calls = []
+    delays = []
+
+    def request(url, **kwargs):
+        calls.append(url)
+        return Response()
+
+    monkeypatch.setattr("jobhunt.fetch.time.sleep", delays.append)
+    result = _request_with_backoff(request, "https://example.com/jobs")
+
+    assert result.status_code == 503
+    assert len(calls) == 3
+    assert delays == [2, 4]
