@@ -19,6 +19,10 @@ filters:
     - 'software development engineer'
     - 'software engineer'
     - '\\bsoftware\\s+developer\\b'
+    - '\\bjava\\s+(backend\\s+)?developer\\b'
+    - '\\bjunior\\s+software\\s+(developer|engineer)\\b'
+    - '\\b(junior|associate|entry[- ]level)\\b.*\\b(developer|engineer)\\b'
+    - '\\bjava\\s+trainee\\b'
     - '\\bjava\\s+developer\\b'
     - '\\bbackend\\s+developer\\b'
     - '\\bback-end\\s+developer\\b'
@@ -54,6 +58,19 @@ filters:
   # Substrings matched against "<location> <title>", case-insensitive.
   # Leave empty to accept every location.
   locations:
+    - ahmedabad
+    - gandhinagar
+    - surat
+    - vadodara
+    - rajkot
+    - anand
+    - bhavnagar
+    - jamnagar
+    - mehsana
+    - himatnagar
+    - jaipur
+    - indore
+    - mumbai
     - bangalore
     - bengaluru
     - india
