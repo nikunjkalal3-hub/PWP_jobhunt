@@ -117,6 +117,18 @@ def test_parsers_take_decoded_json_not_a_response():
     "Associate Software Developer",
     "Spring Boot Developer",
     "Java Trainee",
+    "Graduate Engineer Trainee",
+    "Graduate Software Engineer",
+    "Software Engineer Trainee",
+    "Trainee Software Developer",
+    "Associate Engineer",
+    "Junior Developer",
+    "Programmer Analyst",
+    "Application Engineer",
+    "Systems Developer",
+    "SDE 1",
+    "Full Stack Developer",
+    "API Developer",
 ])
 def test_include_titles_match_real_titles(title):
     inc = FILTERS["include_titles"]
