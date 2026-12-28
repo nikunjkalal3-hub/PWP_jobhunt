@@ -11,6 +11,14 @@ INDIA_REMOTE_RE = re.compile(r"\bindia\b|\bremote\s*[-(]?\s*in\b", re.I)
 INTERNSHIP_HINTS = ("intern", "internship", "apprentice")
 UNPAID_HINTS = ("unpaid", "without pay", "no stipend", "zero stipend", "volunteer position")
 PAID_HINTS = ("paid", "stipend", "₹", "inr", "compensation", "salary", "per month", "per annum")
+EARLY_CAREER_RE = re.compile(
+    r"\b(fresher|freshers|graduate|trainee|intern|internship|junior|associate|"
+    r"entry[- ]level|new[- ]grad|early career)\b", re.I
+)
+TECHNICAL_DESCRIPTION_RE = re.compile(
+    r"\b(java|spring\s*boot|backend|back[- ]end|software development|"
+    r"rest\s*apis?|microservices|programming|application development)\b", re.I
+)
 
 
 def _any_match(patterns: list[str], text: str) -> bool:
@@ -20,7 +28,7 @@ def _any_match(patterns: list[str], text: str) -> bool:
 def _parse_date(value: str | None) -> datetime | None:
     if not value:
         return None
-    v = value.replace("Z", "+00:00")
+    v = str(value).strip().replace("Z", "+00:00")
     for fmt in (None, "%Y-%m-%d", "%Y-%m-%dT%H:%M:%S"):
         try:
             dt = datetime.fromisoformat(v) if fmt is None else datetime.strptime(v, fmt)
@@ -37,28 +45,45 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     inc = cfg.get("include_titles") or [r"."]
     exc = cfg.get("exclude_titles") or []
-    locs = [l.lower() for l in (cfg.get("locations") or [])]
-    internship_locs = [l.lower() for l in (cfg.get("internship_locations") or [])]
+    locs = [str(l).lower() for l in (cfg.get("locations") or [])]
+    internship_locs = [str(l).lower() for l in (cfg.get("internship_locations") or [])]
     allow_remote = bool(cfg.get("allow_remote", True))
     max_age = cfg.get("max_age_days")
-    cutoff = datetime.now(timezone.utc) - timedelta(days=max_age) if max_age else None
+    primary_age = cfg.get("primary_age_days", 1)
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=float(max_age)) if max_age else None
+    primary_cutoff = now - timedelta(days=float(primary_age)) if primary_age else None
 
-    kept, stats = [], {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0}
+    kept: list[Job] = []
+    stats = {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0,
+             "early_career_fallback": 0}
     samples = {key: [] for key in stats}
 
     def reject(reason: str, job: Job) -> None:
         stats[reason] += 1
-        if len(samples[reason]) < 2:
+        if len(samples[reason]) < 5:
             samples[reason].append(
                 f"{job.company} | {job.title} | {job.location or 'location missing'} "
                 f"| posted={job.posted_at or 'date missing'}"
             )
+
     for j in jobs:
         title = j.title or ""
         description = j.description or ""
-        if not _any_match(inc, title) or (exc and _any_match(exc, title)):
+        title_match = _any_match(inc, title)
+        excluded = bool(exc and _any_match(exc, title))
+        # Some genuine graduate/trainee roles have generic titles. Only admit
+        # those when the job description contains a software/Java/backend signal.
+        early_technical = (
+            not title_match
+            and bool(EARLY_CAREER_RE.search(title))
+            and bool(TECHNICAL_DESCRIPTION_RE.search(description))
+        )
+        if excluded or not (title_match or early_technical):
             reject("title", j)
             continue
+        if early_technical:
+            stats["early_career_fallback"] += 1
 
         is_internship = any(h in title.lower() for h in INTERNSHIP_HINTS)
         location_text = (j.location or "").lower()
@@ -89,13 +114,26 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             if posted and posted < cutoff:
                 reject("age", j)
                 continue
+            j.freshness_bucket = (
+                "last_24_hours"
+                if posted and primary_cutoff and posted >= primary_cutoff
+                else "last_7_days"
+            )
+        else:
+            j.freshness_bucket = "last_24_hours"
 
         kept.append(j)
 
-    print(f"  prefilter: {len(jobs)} -> {len(kept)} "
-          f"(dropped title={stats['title']} location={stats['location']} "
-          f"internship={stats['internship']} stale={stats['age']} "
-          f"unknown_date={stats['unknown_date']})")
+    print(
+        f"  prefilter: {len(jobs)} -> {len(kept)} "
+        f"(dropped title={stats['title']} location={stats['location']} "
+        f"internship={stats['internship']} stale={stats['age']} "
+        f"unknown_date={stats['unknown_date']}; "
+        f"early-career description matches={stats['early_career_fallback']})"
+    )
+    fresh = sum(j.freshness_bucket == "last_24_hours" for j in kept)
+    recent = sum(j.freshness_bucket == "last_7_days" for j in kept)
+    print(f"  freshness tiers: last 24h={fresh}, 2-7 days={recent}")
     for reason, examples in samples.items():
         if examples:
             print(f"  filter sample [{reason}]: " + " || ".join(examples))
