@@ -145,10 +145,10 @@ concrete about the deciding factor."""
 
 def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 1400,
            provider: Provider | None = None, model: str | None = None) -> list[Job]:
-    """Stage 1: score every surviving job. Mutates and returns `jobs`.
+    """Stage 1: score surviving jobs and return only those with valid results.
 
     A batch that fails to parse logs a warning and is skipped — one bad reply
-    must not take down the whole run.
+    must not take down the whole run. Unscored jobs remain retryable.
     """
     if provider is None or model is None:
         provider, model = resolve("screen")
