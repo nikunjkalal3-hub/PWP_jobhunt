@@ -174,18 +174,21 @@ def parse_youth4work(body: Any) -> list[Job]:
 def fetch_youth4work(cities: list[str], query: str = "Java",
                      include_remote: bool = True,
                      internship_cities: list[str] | None = None,
-                     session: requests.Session | None = None) -> list[Job]:
+                     session: requests.Session | None = None,
+                     queries: list[str] | None = None) -> list[Job]:
     """Fetch public India listings; bounded concurrency stays within API limits."""
     sess = session or requests
     endpoint = "https://mcp.youth4work.com/api/v1/public/tools/search_jobs"
-    searches = [(city, "full-time") for city in cities]
+    query_list = queries or [query]
+    searches = [(term, city, "full-time") for term in query_list for city in cities]
     if include_remote:
-        searches.append(("", "work-from-home"))
-    searches.extend((city, "internship") for city in (internship_cities or []))
+        searches.extend((term, "", "work-from-home") for term in query_list)
+    searches.extend((term, city, "internship")
+                    for term in query_list for city in (internship_cities or []))
 
-    def one(search: tuple[str, str]) -> list[Job]:
-        city, kind = search
-        payload = {"query": query, "type": kind, "page": 1}
+    def one(search: tuple[str, str, str]) -> list[Job]:
+        term, city, kind = search
+        payload = {"query": term, "type": kind, "page": 1}
         if city:
             payload["city"] = city
         try:
@@ -206,7 +209,9 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
         futures = [pool.submit(one, search) for search in searches]
         for future in as_completed(futures):
             jobs.extend(future.result())
-    return jobs
+    unique = {job.job_id: job for job in jobs}
+    print(f"  Youth4work total: {len(unique)} unique jobs from {len(searches)} searches")
+    return list(unique.values())
 
 def parse_jobsforceindia(body: Any) -> list[Job]:
     """Parse JobsForce India's public read-only job search API."""
@@ -255,18 +260,20 @@ def parse_jobsforceindia(body: Any) -> list[Job]:
 
 def fetch_jobsforceindia(cities: list[str], query: str = "Java",
                          include_remote: bool = True,
-                         session: requests.Session | None = None) -> list[Job]:
+                         session: requests.Session | None = None,
+                         queries: list[str] | None = None) -> list[Job]:
     """Fetch fresh fresher listings from JobsForce India's public API."""
     sess = session or requests
     endpoint = "https://jobsforceindia.com/api/public/v1/jobs"
-    searches = [(city, False) for city in cities]
+    query_list = queries or [query]
+    searches = [(term, city, False) for term in query_list for city in cities]
     if include_remote:
-        searches.append(("", True))
+        searches.extend((term, "", True) for term in query_list)
 
-    def one(search: tuple[str, bool]) -> list[Job]:
-        city, remote = search
+    def one(search: tuple[str, str, bool]) -> list[Job]:
+        term, city, remote = search
         params = {
-            "q": query, "fresher": "true", "experience_years": 0,
+            "q": term, "fresher": "true", "experience_years": 0,
             "posted_within_days": 1, "page": 1, "per_page": 20,
         }
         if city:
@@ -291,7 +298,8 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
         futures = [pool.submit(one, search) for search in searches]
         for future in as_completed(futures):
             jobs.extend(future.result())
-    return jobs
+    unique = {job.job_id: job for job in jobs}
+    return list(unique.values())
 
 ENDPOINTS = {
     "greenhouse": ("https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true", parse_greenhouse),
@@ -336,6 +344,7 @@ def fetch_all(companies: Iterable[dict], sources: dict | None = None,
             include_remote=bool(youth.get("include_remote", True)),
             internship_cities=list(youth.get("internship_cities") or []),
             session=session,
+            queries=list(youth.get("queries") or []),
         ))
     jobsforce = (sources or {}).get("jobsforceindia") or {}
     if jobsforce.get("enabled", False):
@@ -344,5 +353,6 @@ def fetch_all(companies: Iterable[dict], sources: dict | None = None,
             query=str(jobsforce.get("query") or "Java"),
             include_remote=bool(jobsforce.get("include_remote", True)),
             session=session,
+            queries=list(jobsforce.get("queries") or []),
         ))
     return jobs
