@@ -109,3 +109,30 @@ sources:
     internship_cities:
       - Ahmedabad
       - Gandhinagar
+
+  jobsforceindia:
+    enabled: true
+    query: Java
+    include_remote: true
+    cities:
+      - Ahmedabad
+      - Gandhinagar
+      - Delhi
+      - Gurgaon
+      - Noida
+      - Mumbai
+      - Pune
+      - Bengaluru
+      - Hyderabad
+      - Chennai
+      - Kolkata
+      - Jaipur
+      - Lucknow
+      - Indore
+      - Chandigarh
+      - Kochi
+      - Coimbatore
+      - Nagpur
+      - Bhopal
+      - Bhubaneswar
+      - Visakhapatnam
