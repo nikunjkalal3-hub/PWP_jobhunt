@@ -14,8 +14,13 @@ from .fetch import Job
 
 SKILL_PATTERNS = {
     "java": (r"\bjava\b", 5.0),
+    "core java": (r"\bjava\b", 4.0),
+    "java collections": (r"\b(collections?|arraylist|hashmap|hashset)\b", 2.0),
+    "oop": (r"\b(object[- ]oriented|oop|inheritance|polymorphism|encapsulation)\b", 1.5),
+    "dsa": (r"\b(data structures?|algorithms?|dsa)\b", 1.0),
     "spring boot": (r"\bspring\s*boot\b", 5.0),
     "spring": (r"\bspring\b", 2.0),
+    "spring mvc": (r"\bspring\s*mvc\b|\bspring\s*boot\b", 2.5),
     "hibernate": (r"\bhibernate\b", 3.0),
     "spring data jpa": (r"\bspring\s*data\s*jpa\b|\bjpa\b", 3.0),
     "rest apis": (r"\brest(?:ful)?\s*apis?\b|\bhttp\s*apis?\b", 3.0),
@@ -23,6 +28,7 @@ SKILL_PATTERNS = {
     "postgresql": (r"\bpostgres(?:ql)?\b", 2.0),
     "mysql": (r"\bmysql\b", 1.5),
     "git": (r"\bgit(?:hub)?\b", 1.0),
+    "postman": (r"\bpostman\b", 0.75),
     "maven": (r"\bmaven\b", 1.0),
     "docker": (r"\bdocker\b", 1.0),
     "python": (r"\bpython\b", 1.0),
