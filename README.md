@@ -67,7 +67,7 @@ careers board:
 | `jobs.lever.co/netlify` | `lever` | `netlify` |
 | `jobs.ashbyhq.com/ramp` | `ashby` | `ramp` |
 
-The shipped list is **examples** — verify each before trusting the output.
+The shipped list is a curated starting set; inspect the per-board counts and remove dead or consistently irrelevant boards.
 Companies migrate between ATS vendors and slugs go dead. A dead slug prints an
 HTTP status and returns nothing; it never kills the run. Watch the per-board
 counts on stdout: a board reporting 0 every day is a slug that needs fixing.
@@ -89,7 +89,7 @@ filters:
   exclude_titles: ['\b(staff|principal)\b', '\b(manager)\b', ...]
   locations: [bangalore, bengaluru, india]
   allow_remote: true
-  max_age_days: 1
+  primary_age_days: 1\n  max_age_days: 7
 score_threshold: 7.0
 max_per_digest: 5
 ```
@@ -99,7 +99,7 @@ max_per_digest: 5
 > separately, or you'll silently miss half of Amazon-style postings. There's a
 > test pinning this.
 
-### 3. Build your profile
+**Freshness tiers:** postings from the last 24 hours are the primary section. Relevant postings from days 2–7 appear in a separately labelled fallback section; older and undated postings are excluded. India-wide location labels are accepted, while generic global remote roles are not.\n\n### 3. Build your profile
 
 ```bash
 cp .env.example .env      # add ANTHROPIC_API_KEY
