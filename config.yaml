@@ -82,7 +82,6 @@ filters:
     - bhopal
     - bhubaneswar
     - visakhapatnam
-    - india
 
   allow_remote: true
   # Keep a strict 24h primary tier, with a separately labelled 7-day fallback.
