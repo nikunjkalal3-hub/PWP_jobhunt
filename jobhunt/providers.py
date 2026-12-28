@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import os
+import time
 from typing import Any
 
 import requests
@@ -125,14 +126,27 @@ class GeminiProvider(Provider):
     BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
     def _post(self, model: str, body: dict) -> str:
-        r = requests.post(
-            f"{self.BASE}/{model}:generateContent",
-            params={"key": self._env("GEMINI_API_KEY")},
-            json=body,
-            timeout=TIMEOUT,
-        )
-        if r.status_code != 200:
-            raise LLMError(f"gemini HTTP {r.status_code}: {r.text[:300]}")
+        url = f"{self.BASE}/{model}:generateContent"
+        params = {"key": self._env("GEMINI_API_KEY")}
+        retryable_statuses = {429, 500, 502, 503, 504}
+        r = None
+        for attempt in range(4):
+            try:
+                r = requests.post(url, params=params, json=body, timeout=TIMEOUT)
+            except requests.RequestException as e:
+                if attempt == 3:
+                    raise LLMError(f"gemini request failed after 4 attempts: {e}") from e
+                delay = 2 ** (attempt + 1)
+                print(f"  ! gemini network error; retrying in {delay}s (attempt {attempt + 2}/4)")
+                time.sleep(delay)
+                continue
+            if r.status_code == 200:
+                break
+            if r.status_code not in retryable_statuses or attempt == 3:
+                raise LLMError(f"gemini HTTP {r.status_code} after {attempt + 1} attempt(s): {r.text[:300]}")
+            delay = 2 ** (attempt + 1)
+            print(f"  ! gemini HTTP {r.status_code}; retrying in {delay}s (attempt {attempt + 2}/4)")
+            time.sleep(delay)
         try:
             candidate = r.json()["candidates"][0]
         except (KeyError, IndexError, ValueError) as e:
