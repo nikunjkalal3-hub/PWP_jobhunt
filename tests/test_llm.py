@@ -299,6 +299,18 @@ def test_stage_provider_overrides_the_global_one(clean_env):
     assert screen_m == "llama-3.3-70b-versatile"
 
 
+def test_gemini_screen_default_uses_high_throughput_flash_lite(clean_env):
+    clean_env.setenv("LLM_PROVIDER", "gemini")
+    clean_env.setenv("GEMINI_API_KEY", "test-key")
+
+    screen_provider, screen_model = providers.resolve("screen")
+    draft_provider, draft_model = providers.resolve("draft")
+
+    assert screen_provider.name == "gemini"
+    assert screen_model == "gemini-3.5-flash-lite"
+    assert draft_model == "gemini-3.8-flash"
+
+
 def test_explicit_model_wins_over_the_default(clean_env):
     clean_env.setenv("LLM_PROVIDER", "anthropic")
     clean_env.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
