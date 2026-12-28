@@ -44,6 +44,9 @@ class Job:
     # filled in later by the pipeline
     score: float | None = None
     reason: str | None = None
+    match_score: float | None = None
+    match_breakdown: dict[str, Any] = field(default_factory=dict)
+    match_flags: list[str] = field(default_factory=list)
     freshness_bucket: str | None = None  # last_24_hours | last_7_days
     draft: dict[str, Any] = field(default_factory=dict)
 
