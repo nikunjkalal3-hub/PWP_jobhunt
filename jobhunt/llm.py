@@ -15,6 +15,7 @@ import re
 from typing import Any
 
 from .fetch import Job
+from .matching import score_job
 from .providers import LLMError, Provider, resolve
 
 _FENCE_OPEN = re.compile(r"^\s*```(?:json|JSON)?\s*", re.M)
@@ -175,6 +176,7 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
             "title": j.title,
             "location": j.location,
             "description": j.description[:jd_chars],
+            "deterministic_match": j.match_breakdown,
         } for j in batch]
 
         n = start // batch_size + 1
@@ -199,10 +201,22 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
             if not r:
                 continue
             try:
-                j.score = max(0.0, min(10.0, float(r.get("score", 0))))
+                ai_score = max(0.0, min(10.0, float(r.get("score", 0))))
             except (TypeError, ValueError):
-                j.score = 0.0
-            j.reason = str(r.get("reason", "")).strip()
+                ai_score = 0.0
+            if j.match_score is not None:
+                final_score = round((j.match_score / 10.0) * 0.65 + ai_score * 0.35, 1)
+                if j.match_breakdown.get("hard_disqualifier"):
+                    final_score = min(final_score, 4.9)
+                j.match_breakdown["ai_score"] = ai_score
+                j.match_breakdown["final_score"] = final_score
+                j.score = final_score
+            else:
+                j.score = ai_score
+            ai_reason = str(r.get("reason", "")).strip()
+            matched = ", ".join(j.match_breakdown.get("matched_skills", [])[:4])
+            j.reason = (f"{ai_reason} Deterministic match: {j.match_score:.0f}/100"
+                        + (f"; skills: {matched}." if matched else ".")).strip()
             screened.append(j)
 
         print(f"  screened {len(screened)}/{len(jobs)}")
