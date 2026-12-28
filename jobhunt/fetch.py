@@ -67,7 +67,9 @@ def parse_greenhouse(slug: str, company: str, body: Any) -> list[Job]:
             location=loc.strip(),
             url=j.get("absolute_url") or "",
             description=strip_html(j.get("content")),
-            posted_at=j.get("updated_at") or j.get("first_published"),
+            # first_published is the true publication timestamp; updated_at can
+            # change when an old requisition is edited and must only be fallback.
+            posted_at=j.get("first_published") or j.get("updated_at"),
         ))
     return out
 
