@@ -92,7 +92,7 @@ filters:
   primary_age_days: 1
   max_age_days: 7
 score_threshold: 7.0
-max_per_digest: 5
+max_per_digest: 8
 ```
 
 > **`sde` does not match "Software Development Engineer".** They share no
