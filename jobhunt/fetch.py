@@ -290,7 +290,7 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
         term, city, remote = search
         params = {
             "q": term, "fresher": "true", "experience_years": 0,
-            "posted_within_days": 1, "page": 1, "per_page": 20,
+            "posted_within_days": 7, "page": 1, "per_page": 20,
         }
         if city:
             params["city"] = city
