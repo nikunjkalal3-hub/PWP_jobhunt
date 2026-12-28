@@ -18,10 +18,10 @@ from .fetch import Job, strip_html
 
 UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)",
       "Accept": "application/json", "Content-Type": "application/json"}
-TIMEOUT = 15
+TIMEOUT = 8
 PAGE_SIZE = 20
 MAX_PAGES_PER_QUERY = 1
-SEARCH_TERMS = ("Java", "Software Engineer", "Associate Software Engineer")
+SEARCH_TERMS = ("Java", "Software Engineer")
 TITLE_HINT = re.compile(
     r"\b(java|spring|backend|back[- ]end|software|application|programmer|"
     r"developer|sde|associate engineer|graduate engineer)\b", re.I
@@ -133,11 +133,11 @@ def _fetch_board(board: dict[str, str],
                 response = session.post(endpoint, json=payload, headers=headers,
                                          timeout=TIMEOUT)
                 if response.status_code == 429:
-                    retry_after = response.headers.get("Retry-After", "4")
+                    retry_after = response.headers.get("Retry-After", "2")
                     try:
-                        delay = min(10, max(2, int(retry_after)))
+                        delay = min(4, max(1, int(retry_after)))
                     except ValueError:
-                        delay = 4
+                        delay = 2
                     time.sleep(delay)
                     response = session.post(endpoint, json=payload, headers=headers,
                                              timeout=TIMEOUT)
