@@ -27,6 +27,7 @@ def test_config_keeps_target_java_and_software_roles():
         "Java Developer", "Java Backend Developer", "Junior Software Engineer",
         "Associate Software Developer", "Spring Boot Developer", "Java Trainee",
         "Backend Engineer", "Junior Backend Engineer", "Back-end Engineer",
+        "Software Development Engineer", "Software Development Engineer I",
     ]
     kept = prefilter([_job(title) for title in titles], cfg)
     assert [job.title for job in kept] == titles
@@ -83,3 +84,9 @@ def test_unknown_posting_dates_are_rejected():
     unknown = _job("Java Developer", posted_at=None)
     unknown.posted_at = None
     assert prefilter([unknown], cfg) == []
+
+
+
+def test_location_is_not_inferred_from_job_title():
+    job = _job("Noida Java Developer", "Remote - US")
+    assert prefilter([job], _filters()) == []
