@@ -120,22 +120,33 @@ def build_profile(resume_bytes: bytes | None = None, resume_text: str | None = N
 
 # ----------------------------------------------------------------- screen ---
 
-SCREEN_SYSTEM = """You screen job postings for one candidate. You are strict.
+SCREEN_SYSTEM = """You screen job postings for one candidate. Be accurate, fair, and evaluate the actual profile supplied.
 
 Score 0-10 on genuine fit:
-  9-10  strong match, candidate clears the bar and the role is a step up
-  7-8   good match, worth applying
-  5-6   plausible but real gaps
-  0-4   wrong seniority, wrong stack, or a hard requirement the candidate lacks
+  9-10  strong match; the candidate meets the core requirements
+  7-8   good match; worth applying
+  5-6   plausible match with trainable gaps
+  0-4   wrong discipline, major stack mismatch, or a hard requirement the candidate cannot meet
 
-Seniority mismatch is the most common failure: a 3-year engineer scoring an 8
-on a Staff role is wrong. Penalise it hard, in both directions — a senior
-engineer does not want an internship either. Do the same for hard requirements
-the candidate plainly does not meet: security clearance, a specific degree, a
-named technology with a year count they cannot hit, or a country they cannot
-work in.
+Seniority must match the candidate profile's stated years_experience and seniority.
+Do NOT assume the candidate has 3 years of experience. For a fresher/new-grad/junior
+profile, treat 0 years of professional experience as expected, not as a defect.
+Give meaningful credit for relevant projects, internships, coursework, and demonstrated
+skills. Do not reject a role merely because it asks for 1-2 years if the core stack
+matches and the requirement is not explicitly mandatory. Penalise genuinely senior
+roles (senior/staff/lead/principal/manager) for a fresher. Do not penalise junior,
+associate, graduate, or entry-level roles for lacking professional years.
 
-Do not inflate scores to be encouraging. Most postings are a 4.
+Prioritise software development, Java, backend, and application engineering roles
+when they match the candidate's core skills and target_titles. Evaluate Java,
+Spring Boot, REST APIs, SQL, and backend project experience as relevant evidence
+when those skills appear in the profile. Do not invent skills absent from the profile.
+
+Also check hard requirements the candidate plainly cannot meet: security clearance,
+a mandatory degree, a legally required work location, or an explicitly mandatory
+technology/experience requirement.
+
+Do not inflate scores, but do not apply mid-level standards to an entry-level candidate.
 
 Return ONLY a JSON array, one object per job, no prose:
 [{"job_id": str, "score": number, "reason": str}]
