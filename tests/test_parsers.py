@@ -17,7 +17,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from jobhunt import mock
-from jobhunt.fetch import parse_ashby, parse_greenhouse, parse_lever, strip_html
+from jobhunt.fetch import parse_ashby, parse_greenhouse, parse_lever, parse_youth4work, strip_html
 from jobhunt.mock import fetch_all_mock
 from jobhunt.prefilter import prefilter
 
@@ -186,3 +186,36 @@ def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
 def test_empty_filters_keep_everything():
     jobs = fetch_all_mock()
     assert len(prefilter(jobs, {})) == len(jobs)
+
+
+def test_youth4work_maps_public_job_fields():
+    jobs = parse_youth4work({"results": [{
+        "id": 248686, "title": "Java Backend Developer",
+        "company": "Example Tech", "city": "Pune", "type": "full-time",
+        "experienceYears": 0, "skills": ["Java", "Spring Boot"],
+        "posted": "2026-12-28T08:00:00Z",
+        "salaryLakhsPerYear": 4.5, "url": "https://youth4work.com/job/248686",
+        "description": "Build REST APIs"
+    }]})
+    assert len(jobs) == 1
+    job = jobs[0]
+    assert job.job_id == "youth4work:248686"
+    assert job.ats == "youth4work"
+    assert job.company == "Example Tech"
+    assert job.title == "Java Backend Developer"
+    assert job.location == "Pune"
+    assert job.posted_at == "2026-12-28T08:00:00Z"
+    assert "Experience: 0 years" in job.description
+    assert "Spring Boot" in job.description
+    assert job.salary == "4.5 LPA"
+
+
+def test_youth4work_marks_internship_and_remote_results():
+    jobs = parse_youth4work({"results": [
+        {"id": 1, "title": "Java Developer", "type": "internship",
+         "city": "Ahmedabad", "url": "https://example.com/1"},
+        {"id": 2, "title": "Backend Engineer", "type": "work-from-home",
+         "url": "https://example.com/2"},
+    ]})
+    assert jobs[0].title.startswith("Internship:")
+    assert jobs[1].location.startswith("Remote India")
