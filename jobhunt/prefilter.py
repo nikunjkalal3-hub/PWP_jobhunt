@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from .fetch import Job
 
 REMOTE_HINTS = ("remote", "anywhere", "work from home", "wfh", "distributed")
+INDIA_REMOTE_RE = re.compile(r"\\bindia\\b|\\bremote\\s*[-(]?\\s*in\\b", re.I)
 INTERNSHIP_HINTS = ("intern", "internship", "apprentice")
 UNPAID_HINTS = ("unpaid", "without pay", "no stipend", "zero stipend", "volunteer position")
 PAID_HINTS = ("paid", "stipend", "₹", "inr", "compensation", "salary", "per month", "per annum")
@@ -64,9 +65,10 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
                 continue
 
         if locs:
-            hay = f"{location_text} {title}".lower()
-            is_remote = allow_remote and any(h in hay for h in REMOTE_HINTS)
-            if not is_remote and not any(loc in hay for loc in locs):
+            is_remote = allow_remote and any(h in location_text for h in REMOTE_HINTS)
+            remote_is_india = bool(INDIA_REMOTE_RE.search(location_text))
+            is_allowed_city = any(loc in location_text for loc in locs)
+            if not is_allowed_city and not (is_remote and remote_is_india):
                 stats["location"] += 1
                 continue
 
