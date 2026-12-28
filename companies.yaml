@@ -40,3 +40,10 @@ companies:
   # Verified Ashby boards with India / remote roles
   - {ats: ashby,      slug: secfix,     name: Secfix}
   - {ats: ashby,      slug: sophos,     name: Sophos}
+
+  # Additional India-facing boards verified on public ATS job pages
+  - {ats: ashby,      slug: sardine,       name: Sardine}
+  - {ats: ashby,      slug: surveymonkey,  name: SurveyMonkey}
+  - {ats: lever,      slug: acceldata,     name: Acceldata}
+  - {ats: lever,      slug: foxitsoftware, name: Foxit}
+  - {ats: lever,      slug: trackmind,     name: Trackmind}
