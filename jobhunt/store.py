@@ -16,6 +16,15 @@ class Store:
         if self.path.exists():
             try:
                 self.data = json.loads(self.path.read_text())
+                # Earlier runs recorded candidates even when their Gemini
+                # screening batch failed. A null score means unprocessed:
+                # release those legacy entries so the next run retries them.
+                retryable = [jid for jid, row in self.data.items()
+                             if row.get("score") is None]
+                for jid in retryable:
+                    del self.data[jid]
+                if retryable:
+                    print(f"  ! released {len(retryable)} previously unscreened jobs for retry")
             except json.JSONDecodeError:
                 print(f"  ! {self.path} corrupt, starting fresh")
 
@@ -25,6 +34,9 @@ class Store:
     def record(self, jobs: list[Job], emailed: bool) -> None:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         for j in jobs:
+            # Defensive invariant: never deduplicate a job without a score.
+            if j.score is None:
+                continue
             self.data.setdefault(j.job_id, {
                 "first_seen": now,
                 "company": j.company,
