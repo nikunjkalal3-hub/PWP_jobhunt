@@ -166,6 +166,12 @@ sources:
       - {name: Boeing, url: "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS"}
       - {name: The Cigna Group, url: "https://cigna.wd5.myworkdayjobs.com/cignacareers"}
 
+  oracle:
+    enabled: true
+    boards:
+      - {name: ACI Worldwide, host: ebwg.fa.us2.oraclecloud.com, site: CX}
+      - {name: Ford, host: efds.fa.em5.oraclecloud.com, site: CX_1}
+
   smartrecruiters:
     enabled: true
     companies:
