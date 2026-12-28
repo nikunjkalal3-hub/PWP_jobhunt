@@ -102,7 +102,7 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict) -> tuple[
     else:
         body = (f'<div style="background:{CARD};border:1px solid {LINE};border-radius:12px;'
                 f'padding:24px;color:{MUTED};font-size:14px;">Scanned {scanned} postings, '
-                f'nothing cleared the bar today. Boards are quiet on weekends.</div>')
+                f'no listings cleared the current role, location, date and fit filters. Check the workflow funnel for the rejection breakdown.</div>')
 
     html_doc = f"""<!doctype html><html><body style="margin:0;padding:20px;background:{BG};
 font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
