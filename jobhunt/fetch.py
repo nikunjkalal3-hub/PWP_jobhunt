@@ -355,4 +355,5 @@ def fetch_all(companies: Iterable[dict], sources: dict | None = None,
             session=session,
             queries=list(jobsforce.get("queries") or []),
         ))
-    return jobs
+    unique = {job.job_id: job for job in jobs}
+    return list(unique.values())
