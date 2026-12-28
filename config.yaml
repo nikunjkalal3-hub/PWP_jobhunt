@@ -28,6 +28,11 @@ filters:
     - '\b(associate|junior)\s+(software\s+)?(engineer|developer)\b'
     - '\b(graduate|entry[- ]level)\s+(developer|engineer|programmer)\b'
     - '\bjava\s+trainee\b'
+    - '\bgraduate\s+trainee\b'
+    - '\bengineering\s+trainee\b'
+    - '\b(associate|junior|graduate|entry[- ]level)\s+(system|technology|application)\s+(engineer|developer|analyst)\b'
+    - '\b(application\s+development|software\s+development)\s+(engineer|analyst)\b'
+    - '\b(technology|systems?)\s+analyst\b'
 
   exclude_titles:
     - '\b(staff|principal|distinguished|fellow|architect)\b'
@@ -77,9 +82,12 @@ filters:
     - bhopal
     - bhubaneswar
     - visakhapatnam
+    - india
 
   allow_remote: true
-  max_age_days: 1
+  # Keep a strict 24h primary tier, with a separately labelled 7-day fallback.
+  primary_age_days: 1
+  max_age_days: 7
   require_posted_date: true
 
 screen_batch_size: 8
@@ -99,7 +107,7 @@ sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java", "Backend Developer"]
+    queries: ["Java", "Java Developer", "Java Backend", "Spring Boot", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
     include_remote: true
     cities:
       - Ahmedabad
@@ -130,7 +138,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
-    queries: ["Java", "Backend Developer", "Software Developer", "Software Engineer"]
+    queries: ["Java", "Java Developer", "Java Backend", "Spring Boot", "Backend Developer", "Software Developer", "Software Engineer", "Associate Software Engineer", "Graduate Engineer Trainee"]
     include_remote: true
     cities:
       - Ahmedabad
