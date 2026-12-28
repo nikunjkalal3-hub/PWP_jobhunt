@@ -20,7 +20,7 @@ UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)",
       "Accept": "application/json", "Content-Type": "application/json"}
 TIMEOUT = 15
 PAGE_SIZE = 20
-MAX_PAGES_PER_QUERY = 5
+MAX_PAGES_PER_QUERY = 3
 SEARCH_TERMS = ("Java", "Spring Boot", "Backend", "Software Engineer",
                 "Associate Software Engineer", "Application Developer",
                 "Graduate Engineer", "Developer Trainee")
@@ -155,7 +155,7 @@ def _fetch_board(board: dict[str, str],
             candidates.append(row)
 
     jobs: list[Job] = []
-    for row in candidates[:80]:
+    for row in candidates[:30]:
         path = str(row["externalPath"])
         try:
             response = session.get(f"{origin}/wday/cxs/{tenant}/{site}{path}",
@@ -174,7 +174,7 @@ def _fetch_board(board: dict[str, str],
 def fetch_workday(boards: list[dict[str, str]],
                   session: requests.Session | None = None) -> list[Job]:
     """Fetch configured Workday public career boards with bounded concurrency."""
-    sess = session or requests.Session()
+    sess = session or requests
     jobs: list[Job] = []
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(_fetch_board, board, sess) for board in boards]
