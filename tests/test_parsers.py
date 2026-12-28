@@ -17,7 +17,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from jobhunt import mock
-from jobhunt.fetch import parse_ashby, parse_greenhouse, parse_lever, parse_youth4work, strip_html
+from jobhunt.fetch import parse_ashby, parse_greenhouse, parse_lever, parse_youth4work, parse_jobsforceindia, strip_html
 from jobhunt.mock import fetch_all_mock
 from jobhunt.prefilter import prefilter
 
@@ -219,3 +219,32 @@ def test_youth4work_marks_internship_and_remote_results():
     ]})
     assert jobs[0].title.startswith("Internship:")
     assert jobs[1].location.startswith("Remote India")
+
+
+def test_jobsforceindia_maps_public_fresher_listing():
+    jobs = parse_jobsforceindia({"jobs": [{
+        "id": 991, "title": "Junior Java Developer", "company": "Example Labs",
+        "city": "Ahmedabad", "url": "https://jobsforceindia.com/jobs/991",
+        "posted_at": "2026-12-28T08:00:00Z", "experience_years": 0,
+        "skills": ["Java", "Spring Boot"], "salary_range": "₹3-5 LPA",
+        "description": "Build APIs"
+    }]})
+    assert len(jobs) == 1
+    job = jobs[0]
+    assert job.job_id == "jobsforceindia:991"
+    assert job.company == "Example Labs"
+    assert job.title == "Junior Java Developer"
+    assert job.location == "Ahmedabad"
+    assert job.posted_at == "2026-12-28T08:00:00Z"
+    assert "Spring Boot" in job.description
+    assert job.salary == "₹3-5 LPA"
+
+
+def test_jobsforceindia_hides_confidential_agency_client_name():
+    jobs = parse_jobsforceindia({"results": [{
+        "id": 992, "title": "Backend Engineer", "company": "Hidden Company",
+        "hiring": {"type": "agency"}, "city": "Remote",
+        "work_mode": "remote", "url": "https://jobsforceindia.com/jobs/992"
+    }]})
+    assert jobs[0].company == "Confidential client via JobsForce India"
+    assert jobs[0].location.startswith("Remote India")
