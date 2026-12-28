@@ -44,6 +44,7 @@ class Job:
     # filled in later by the pipeline
     score: float | None = None
     reason: str | None = None
+    freshness_bucket: str | None = None  # last_24_hours | last_7_days
     draft: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
