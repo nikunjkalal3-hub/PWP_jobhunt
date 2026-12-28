@@ -248,3 +248,42 @@ def test_jobsforceindia_hides_confidential_agency_client_name():
     }]})
     assert jobs[0].company == "Confidential client via JobsForce India"
     assert jobs[0].location.startswith("Remote India")
+
+
+def test_jobsforceindia_parses_documented_search_result_schema():
+    jobs = parse_jobsforceindia({"results": [{
+        "id": "java-backend-123", "title": "Java Backend Developer",
+        "hiring": {"type": "employer", "name": "Example Labs",
+                   "employer": "Example Labs", "display": "Example Labs"},
+        "location": {"city": "Pune", "state": "Maharashtra",
+                     "country": "India", "remote": False},
+        "work_mode": "onsite", "job_type": "full-time",
+        "experience": {"min_years": 0, "max_years": 1,
+                       "label": "0–1 yr", "fresher_friendly": True},
+        "salary": {"min": 300000, "max": 500000, "currency": "INR",
+                   "period": "yearly", "label": "₹3–5 LPA"},
+        "summary": "Build Java REST APIs", "posted_date": "2026-12-28",
+        "url": "https://jobsforceindia.com/jobs/java-backend-123",
+        "apply_url": "https://jobsforceindia.com/apply/java-backend-123"
+    }]})
+    assert len(jobs) == 1
+    job = jobs[0]
+    assert job.job_id == "jobsforceindia:java-backend-123"
+    assert job.company == "Example Labs"
+    assert job.location == "Pune, Maharashtra"
+    assert job.posted_at == "2026-12-28"
+    assert job.salary == "₹3–5 LPA"
+    assert "Experience: 0–1 yr" in job.description
+
+
+def test_jobsforceindia_uses_confidential_client_label_for_agency_jobs():
+    jobs = parse_jobsforceindia({"results": [{
+        "id": "agency-1", "title": "Backend Engineer",
+        "hiring": {"type": "agency", "name": "JobsForce India",
+                   "employer": "confidential", "display": "Confidential client"},
+        "location": {"city": "Mumbai", "state": "Maharashtra",
+                     "country": "India", "remote": False},
+        "experience": {"label": "Fresher"},
+        "posted_date": "2026-12-28", "url": "https://jobsforceindia.com/jobs/agency-1"
+    }]})
+    assert jobs[0].company == "Confidential client via JobsForce India"
