@@ -25,18 +25,18 @@ SEARCH_TERMS = ("Java", "Spring Boot", "Backend", "Software Engineer",
                 "Associate Software Engineer", "Application Developer",
                 "Graduate Engineer", "Developer Trainee")
 TITLE_HINT = re.compile(
-    r"\\b(java|spring|backend|back[- ]end|software|application|programmer|"
-    r"developer|sde|associate engineer|graduate engineer)\\b", re.I
+    r"\b(java|spring|backend|back[- ]end|software|application|programmer|"
+    r"developer|sde|associate engineer|graduate engineer)\b", re.I
 )
 SENIOR_HINT = re.compile(
-    r"\\b(senior|sr\\.?|staff|principal|lead|manager|director|architect|"
-    r"iii|iv|v)\\b", re.I
+    r"\b(senior|sr\.?|staff|principal|lead|manager|director|architect|"
+    r"iii|iv|v)\b", re.I
 )
 
 
 def _board_parts(board_url: str) -> tuple[str, str, str]:
     parsed = urlparse(board_url)
-    match = re.fullmatch(r"([a-z0-9-]+)\\.(wd\\d+)\\.myworkdayjobs\\.com",
+    match = re.fullmatch(r"([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com",
                          parsed.hostname or "", re.I)
     if not match:
         raise ValueError(f"not a supported Workday career URL: {board_url}")
