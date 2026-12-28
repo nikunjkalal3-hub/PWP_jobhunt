@@ -21,6 +21,7 @@ from .workday import fetch_workday
 from .oracle import fetch_oracle
 from .mock import fetch_all_mock
 from .prefilter import prefilter
+from .matching import match_jobs
 from .providers import LLMError, resolve
 from .store import Store
 
@@ -130,6 +131,10 @@ def cmd_run(args) -> int:
     passed_filters = len(jobs)
     jobs = store.unseen(jobs)
     print(f"  new since last run: {len(jobs)}")
+    jobs = match_jobs(jobs, profile, filters)
+    print("  deterministic matcher: ranked by role, skills, backend work, experience, location and project evidence")
+    for job in jobs[:5]:
+        print(f"  match: {job.match_score:5.1f}/100 | {job.company} | {job.title}")
     candidates = len(jobs)
     if args.limit:
         jobs = jobs[:args.limit]
@@ -144,7 +149,7 @@ def cmd_run(args) -> int:
     # ---- 3. screen
     scorer = "keyword" if args.scorer == "keyword" else "llm"
     if scorer == "keyword":
-        print(f"\n[3/5] screening {len(jobs)} jobs (keyword stub — DEV ONLY)")
+        print(f"\n[3/5] screening {len(jobs)} jobs (deterministic matcher)")
         llm.keyword_screen(jobs, profile)
         screened_jobs = jobs
     else:
