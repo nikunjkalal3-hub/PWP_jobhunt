@@ -48,14 +48,6 @@ BACKEND_PATTERNS = {
     "testing": r"\b(unit tests?|integration tests?|junit|mockmvc)\b",
 }
 SENIOR_TITLE = re.compile(r"\b(senior|sr\.?|staff|principal|lead|manager|director|architect|head of)\b", re.I)
-EXP_RANGE = re.compile(
-    r"(?P<min>\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(?P<max>\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)",
-    re.I,
-)
-EXP_MIN = re.compile(r"\b(?:minimum|min\.?|at least|more than)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)", re.I)
-EXP_ANY = re.compile(r"\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:professional\s+)?experience\b", re.I)
-EXP_MENTION = re.compile(r"\bexperience\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)|\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:preferred|desired)\b", re.I)
-MANDATORY = re.compile(r"\b(required|mandatory|must have|minimum|at least|need to have)\b", re.I)
 INDIA_LOCATIONS = (
     "india", "ahmedabad", "gandhinagar", "delhi", "gurgaon", "gurugram",
     "noida", "ghaziabad", "faridabad", "mumbai", "pune", "bengaluru",
