@@ -78,3 +78,19 @@ companies:
   - {ats: ashby,      slug: ddn,          name: DDN}
   - {ats: ashby,      slug: netgear,      name: NETGEAR}
   - {ats: ashby,      slug: clickhouse,   name: ClickHouse}
+
+# Board pages found through web search on 2026-12-29 but NOT yet tested against the
+# live API, so the daily run ignores them. Run `python -m jobhunt verify-sources`,
+# then move boards with India openings into `companies:` above.
+candidate_companies:
+  - {ats: greenhouse, slug: techholding,     name: Tech Holding}   # Ahmedabad and Pune
+  - {ats: greenhouse, slug: deepintent,      name: DeepIntent}
+  - {ats: greenhouse, slug: doordashindia,   name: DoorDash India}
+  - {ats: greenhouse, slug: newrelic,        name: New Relic}
+  - {ats: greenhouse, slug: redwoodsoftware, name: Redwood Software}
+  - {ats: greenhouse, slug: zscaler,         name: Zscaler}
+  - {ats: lever,      slug: smarsh,          name: Smarsh}
+  - {ats: lever,      slug: mindtickle,      name: Mindtickle}
+  - {ats: lever,      slug: paytm,           name: Paytm}
+  - {ats: lever,      slug: stable-money1,   name: Stable Money}
+  - {ats: lever,      slug: brillio-2,       name: Brillio}

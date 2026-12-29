@@ -29,7 +29,8 @@ class Store:
                 print(f"  ! {self.path} corrupt, starting fresh")
 
     def unseen(self, jobs: list[Job]) -> list[Job]:
-        return [j for j in jobs if j.job_id not in self.data]
+        # Only jobs actually emailed count as seen; dry runs must not consume them.
+        return [j for j in jobs if not (self.data.get(j.job_id) or {}).get("emailed")]
 
     def record(self, jobs: list[Job], emailed: bool) -> None:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -37,6 +38,8 @@ class Store:
             # Defensive invariant: never deduplicate a job without a score.
             if j.score is None:
                 continue
+            if emailed and j.job_id in self.data:
+                self.data[j.job_id]["emailed"] = True
             self.data.setdefault(j.job_id, {
                 "first_seen": now,
                 "company": j.company,

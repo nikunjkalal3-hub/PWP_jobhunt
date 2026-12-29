@@ -10,12 +10,13 @@ from urllib.parse import quote
 
 import requests
 
-from .fetch import Job, strip_html
+from .fetch import Job, strip_html, record_health, record_response
 
 UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)",
       "Accept": "application/json"}
 TIMEOUT = 15
 PAGE_SIZE = 50
+MAX_PAGES = 6
 
 
 def parse_oracle(board: dict[str, str], body: Any) -> list[Job]:
@@ -67,7 +68,7 @@ def parse_oracle(board: dict[str, str], body: Any) -> list[Job]:
 
 def fetch_oracle(boards: list[dict[str, str]],
                  session: requests.Session | None = None) -> list[Job]:
-    """Fetch one recent page from each configured public Oracle career board."""
+    """Fetch recent pages from each configured public Oracle career board."""
     sess = session or requests
     jobs: list[Job] = []
     for board in boards:
@@ -75,22 +76,31 @@ def fetch_oracle(boards: list[dict[str, str]],
         try:
             host, site = str(board["host"]), str(board["site"])
             endpoint = f"https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions"
-            finder = (f"findReqs;siteNumber={site},limit={PAGE_SIZE},"
-                      "offset=0,sortBy=POSTING_DATES_DESC")
-            response = sess.get(
-                endpoint,
-                params={"onlyData": "true",
-                        "expand": "requisitionList.secondaryLocations",
-                        "finder": finder},
-                headers=UA, timeout=TIMEOUT,
-            )
-            if response.status_code != 200:
-                print(f"  ! oracle/{name} -> HTTP {response.status_code}")
-                continue
-            parsed = parse_oracle(board, response.json())
-            jobs.extend(parsed)
-            print(f"  {name:<28} {len(parsed):>4} jobs (Oracle)")
+            found: list[Job] = []
+            # Newest first; cap pages so a large board cannot stall the run.
+            for page in range(MAX_PAGES):
+                finder = (f"findReqs;siteNumber={site},limit={PAGE_SIZE},"
+                          f"offset={page * PAGE_SIZE},sortBy=POSTING_DATES_DESC")
+                response = sess.get(
+                    endpoint,
+                    params={"onlyData": "true",
+                            "expand": "requisitionList.secondaryLocations",
+                            "finder": finder},
+                    headers=UA, timeout=TIMEOUT,
+                )
+                if response.status_code != 200:
+                    record_response(f"oracle/{name}", response.status_code)
+                    print(f"  ! oracle/{name} -> HTTP {response.status_code}")
+                    break
+                parsed = parse_oracle(board, response.json())
+                found.extend(parsed)
+                if len(parsed) < PAGE_SIZE:
+                    break
+            jobs.extend(found)
+            record_health(f"oracle/{name}", "ok" if found else "empty")
+            print(f"  {name:<28} {len(found):>4} jobs (Oracle)")
         except Exception as exc:
+            record_health(f"oracle/{name}", "failed", type(exc).__name__)
             print(f"  ! oracle/{name} -> {type(exc).__name__}: {exc}")
     unique = {job.job_id: job for job in jobs}
     return list(unique.values())

@@ -7,13 +7,28 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 from .fetch import Job
-from .experience import has_positive_experience_requirement
+from .experience import assess_experience
 
-REMOTE_HINTS = ("remote", "anywhere", "work from home", "wfh", "distributed")
-INDIA_REMOTE_RE = re.compile(r"\bindia\b|\bremote\s*[-(]?\s*in\b", re.I)
-INTERNSHIP_HINTS = ("intern", "internship", "apprentice")
-UNPAID_HINTS = ("unpaid", "without pay", "no stipend", "zero stipend", "volunteer position")
-PAID_HINTS = ("paid", "stipend", "₹", "inr", "compensation", "salary", "per month", "per annum")
+REMOTE_RE = re.compile(r"\b(remote|anywhere|work from home|wfh|distributed)\b", re.I)
+# "Remote - IN" is India; "Remote in US" is not.
+INDIA_REMOTE_RE = re.compile(r"\bindia\b|\bremote\s*[-(,]\s*in\b\s*\)?\s*$", re.I)
+INTERNSHIP_RE = re.compile(r"\b(intern|interns|internship|apprentice|apprenticeship)\b", re.I)
+UNPAID_RE = re.compile(
+    r"\bunpaid\s+(?:internship|position|role|opportunity|job|trainee)|"
+    r"\b(?:internship|position|role|job)\s+(?:is\s+)?unpaid\b|"
+    r"\b(?:no|zero)\s+stipend\b|\bwithout pay\b|\bvolunteer (?:position|role|opportunity)\b|"
+    r"^\W*(?:unpaid|volunteer)\b", re.I)
+# Words like "salary" or "compensation" are boilerplate, not evidence of pay.
+PAID_RE = re.compile(
+    r"\bpaid internship\b|\bstipend\b|(?:₹|\binr\b|\brs\.?)\s*\d|"
+    r"\d[\d,]*\s*(?:per month|/\s*month|lpa)\b", re.I)
+SENIOR_RE = re.compile(
+    r"\bsr\b|\b(?:sde|swe|engineer|developer)\s*[-–]?\s*[2-9]\b", re.I)
+CITY_ALIASES = {"bombay": "mumbai", "bengalore": "bengaluru", "banglore": "bengaluru",
+                "gurgoan": "gurgaon", "gandhi nagar": "gandhinagar", "amdavad": "ahmedabad"}
+BROAD_LOCATION_RE = re.compile(r"^\W*(?:hybrid|on-?site|multiple locations|(?:delhi )?ncr)\W*$", re.I)
+
+
 EARLY_CAREER_RE = re.compile(
     r"\b(fresher|freshers|graduate|trainee|intern|internship|junior|associate|"
     r"entry[- ]level|new[- ]grad|early career)\b", re.I
@@ -107,86 +122,90 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             and bool(EARLY_CAREER_RE.search(title))
             and bool(TECHNICAL_DESCRIPTION_RE.search(description))
         )
-        if excluded or not (title_match or early_technical):
+        if excluded or SENIOR_RE.search(title) or not (title_match or early_technical):
             reject("title", j)
             continue
         if early_technical:
             stats["early_career_fallback"] += 1
 
-        # The candidate has zero professional experience. Reject positive
-        # years requirements, including 0-1 ranges and "preferred" experience.
-        # An unstated experience level remains eligible for manual/AI review.
-        if has_positive_experience_requirement(f"{title}\n{description}"):
+        review: list[str] = []
+        combined = f"{title}\n{description}"
+        experience = assess_experience(combined)
+        if experience == "required":
             reject("experience", j)
             continue
+        if experience == "unknown":
+            review.append("Experience requirement not stated or unclear")
+        thin = (j.ats or "") in {"oracle", "youth4work", "jobsforceindia"} and len(description) < 200
+        if thin:
+            review.append("Description too short to verify requirements")
 
-        # Broad titles must prove Java plus backend work. A Java-specific title
-        # is sufficient; generic, cloud and full-stack titles need both signals.
-        combined = f"{title}\n{description}"
+        batch = re.findall(r"\b(20\d\d)(?:\s*(?:/|,|and|&)\s*(20\d\d))*\s*(?:batch|pass[- ]?outs?)\b", combined, re.I)
+        if batch and not any("2026" in group for group in batch):
+            review.append("Listing names a graduation batch; confirm 2026 is accepted")
+
         java_signal = bool(re.search(r"\b(java|spring\s*boot)\b", combined, re.I))
         java_title = bool(re.search(r"\b(java|spring\s*boot)\b", title, re.I))
         backend_title = bool(re.search(r"\b(back[- ]?end|api)\b", title, re.I))
         backend_work = bool(re.search(
             r"\b(backend|back[- ]end|server[- ]side|rest\s*apis?|http\s*apis?|"
-            r"api development|spring\s*boot|hibernate|spring\s*data\s*jpa|"
-            r"\bjpa\b|microservices?|jdbc|web services?)\b",
-            description, re.I
-        ))
+            r"api development|spring|hibernate|jpa|enterprise java|j2ee|"
+            r"microservices?|jdbc|web services?)\b", description, re.I))
         if cfg.get("require_java_backend_relevance", True) and not (
             java_signal and (java_title or backend_title or backend_work)
         ):
-            reject("relevance", j)
-            continue
+            # A backend title or a thin listing may still be suitable: a person decides.
+            if backend_title or thin:
+                review.append("Java backend relevance not confirmed by the description")
+            else:
+                reject("relevance", j)
+                continue
 
         location_text = (j.location or "").lower()
-        pay_text = f"{title} {description} {j.salary or ''}".lower()
-        # Explicitly unpaid/volunteer roles are never suitable, whether full-time
-        # or internships. A missing salary on a regular job is not treated as unpaid.
-        if any(h in pay_text for h in UNPAID_HINTS):
+        for alias, city in CITY_ALIASES.items():
+            location_text = location_text.replace(alias, city)
+        if UNPAID_RE.search(title) or UNPAID_RE.search(f"{description}\n{j.salary or ''}"):
             reject("unpaid", j)
             continue
 
-        is_internship = any(h in title.lower() for h in INTERNSHIP_HINTS)
-        if is_internship:
-            is_remote_india = any(h in location_text for h in REMOTE_HINTS) and bool(
-                INDIA_REMOTE_RE.search(location_text)
-            )
-            if internship_locs and not is_remote_india and not any(
-                loc in location_text for loc in internship_locs
-            ):
-                reject("internship", j)
-                continue
-            if not any(h in pay_text for h in PAID_HINTS):
-                reject("internship", j)
-                continue
-
-        if locs:
-            is_remote = allow_remote and any(h in location_text for h in REMOTE_HINTS)
-            remote_is_india = bool(INDIA_REMOTE_RE.search(location_text))
-            is_allowed_city = any(loc in location_text for loc in locs)
-            # A generic "India" location is too broad for the candidate's
-            # explicitly selected cities. Only configured cities or India-remote
-            # postings pass; never infer a city from the company address.
-            if not is_allowed_city and not (is_remote and remote_is_india):
+        is_remote = allow_remote and bool(REMOTE_RE.search(location_text))
+        is_remote_india = is_remote and bool(INDIA_REMOTE_RE.search(location_text))
+        city_ok = any(re.search(rf"\b{re.escape(c)}\b", location_text) for c in locs)
+        if locs and not city_ok and not is_remote_india:
+            if not location_text.strip() or BROAD_LOCATION_RE.match(location_text):
+                review.append("Location does not name a target city or India-remote")
+            else:
                 reject("location", j)
                 continue
+
+        if INTERNSHIP_RE.search(title):
+            if internship_locs and not is_remote_india and location_text.strip() \
+                    and not BROAD_LOCATION_RE.match(location_text) \
+                    and not any(c in location_text for c in internship_locs):
+                reject("internship", j)
+                continue
+            if not PAID_RE.search(f"{title}\n{description}\n{j.salary or ''}"):
+                review.append("Internship with no evidence of pay or stipend")
 
         if cutoff:
             posted = _parse_date(j.posted_at)
             if posted is None and cfg.get("require_posted_date", False):
                 reject("unknown_date", j)
                 continue
+            if posted is None:
+                review.append("Publication date unknown")
             if posted and posted < cutoff:
                 reject("age", j)
                 continue
             j.freshness_bucket = (
                 "last_24_hours"
                 if posted and primary_cutoff and posted >= primary_cutoff
-                else "last_7_days"
+                else "last_7_days" if posted else "date_unknown"
             )
         else:
             j.freshness_bucket = "last_24_hours"
 
+        j.review_flags = review
         kept.append(j)
         source_stats[source]["passed"] += 1
         if EARLY_CAREER_RE.search(f"{title}\n{description}") or (

@@ -85,10 +85,11 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.dry_run }}" != "false" ]; then
-            python -m jobhunt run
-          else
+          # Scheduled runs have no inputs, so test the event name explicitly.
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.dry_run }}" = "false" ]; then
             python -m jobhunt run --send
+          else
+            python -m jobhunt run
           fi
 
       - name: Upload digest

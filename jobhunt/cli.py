@@ -6,9 +6,12 @@ to the candidate.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
+import io
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -17,7 +20,7 @@ import yaml
 from . import digest as digest_mod
 from .apply import run_assisted_application
 from . import llm, mailer
-from .fetch import fetch_all
+from .fetch import HEALTH, fetch_all, fetch_board
 from .smartrecruiters import fetch_smartrecruiters
 from .workday import fetch_workday
 from .oracle import fetch_oracle
@@ -91,6 +94,43 @@ def cmd_profile(args) -> int:
     return 0
 
 
+def dedupe(jobs: list) -> list:
+    """Collapse the same opening published by more than one source."""
+    unique = {}
+    for j in jobs:
+        key = tuple(re.sub(r"\W+", "", (x or "").lower()) for x in (j.company, j.title, j.location))
+        # Anonymous listings cannot safely be merged.
+        if re.search(r"confidential|listing", j.company or "", re.I):
+            key = (j.job_id,)
+        unique.setdefault(key, j)
+    return list(unique.values())
+
+
+def _record(store: Store, jobs: list, emailed: bool) -> None:
+    for j in jobs:
+        if j.score is None:
+            j.score = round((j.match_score or 0) / 10, 1)
+    store.record(jobs, emailed=emailed)
+
+
+def cmd_verify_sources(args) -> int:
+    """Probe every configured and candidate board and report what each one holds."""
+    cfg = _cfg(args.config)
+    data = _cfg(cfg.get("companies_file", "companies.yaml"))
+    boards = (data.get("companies") or []) + (data.get("candidate_companies") or [])
+    cities = [c.lower() for c in cfg["filters"]["locations"]]
+    print("source,status,total,india_target_city,passing_filters")
+    for c in boards:
+        key = f"{c['ats']}/{c['slug']}"
+        jobs = fetch_board(c["ats"], c["slug"], c.get("name"))
+        india = [j for j in jobs if any(x in j.location.lower() for x in cities + ["india"])]
+        with contextlib.redirect_stdout(io.StringIO()):
+            passing = prefilter(india, dict(cfg["filters"], audit_file=None))
+        status, detail = HEALTH.get(key, ("failed", ""))
+        print(f"{key},{status} {detail},{len(jobs)},{len(india)},{len(passing)}")
+    return 0
+
+
 # ---------------------------------------------------------------------- run --
 def cmd_run(args) -> int:
     cfg = _cfg(args.config)
@@ -141,18 +181,36 @@ def cmd_run(args) -> int:
         warnings = "; ".join(details.get("warnings", [])[:2])
         print(f"  live match: {job.match_score:5.1f}/100 | {job.company} | {job.title} | skills: {matched}"
               + (f" | flags: {warnings}" if warnings else ""))
-    jobs = store.unseen(jobs)
-    print(f"  new since last run: {len(jobs)}")
+    everything = dedupe(jobs)
+    jobs = store.unseen(everything)
+    new_ids = {j.job_id for j in jobs}
+    seen_before = [j for j in everything if j.job_id not in new_ids]
+    print(f"  not yet emailed: {len(jobs)}")
     candidates = len(jobs)
+    # Uncertain listings never compete with eligible ones for a score cut-off.
+    review = [j for j in jobs if j.match_breakdown.get("eligibility_status") != "eligible"
+              and not j.match_breakdown.get("hard_disqualifier")]
+    jobs = [j for j in jobs if j.match_breakdown.get("eligibility_status") == "eligible"]
+    print(f"  eligible: {len(jobs)}, manual review: {len(review)}")
     if args.limit:
         jobs = jobs[:args.limit]
         print(f"  --limit {args.limit} applied")
 
     if not jobs:
-        subject, doc = digest_mod.build([], scanned, 0, store.stats())
+        subject, doc = digest_mod.build([], scanned, candidates, store.stats(),
+                                        review=review, seen=seen_before, health=HEALTH)
         path = digest_mod.write(doc, cfg.get("digest_file", "out/digest.html"))
+        sent = False
+        if args.send:
+            try:
+                mailer.send(subject, doc)
+                sent = True
+            except Exception as e:
+                print(f"  ! email failed ({type(e).__name__}: {e}) — digest still on disk")
+                return 1
+        _record(store, review, sent)
         csv_path = store.export_csv(cfg.get("tracker_csv", "out/tracker.csv"))
-        print(f"\nnothing new today. preview: {path}")
+        print(f"\nno new eligible jobs. preview: {path}")
         print(f"tracker: {csv_path}")
         return 0
 
@@ -165,32 +223,37 @@ def cmd_run(args) -> int:
     else:
         try:
             provider, model = resolve("screen")
+            print(f"\n[3/5] screening {len(jobs)} jobs via {provider.name}/{model}")
+            screened_jobs = llm.screen(jobs, profile,
+                                       batch_size=int(cfg.get("screen_batch_size", 8)),
+                                       jd_chars=int(cfg.get("screen_jd_chars", 1400)),
+                                       provider=provider, model=model)
         except LLMError as e:
-            print(f"\n{e}\nNo key? Run with --scorer keyword for an offline dry run.")
-            return 1
-        print(f"\n[3/5] screening {len(jobs)} jobs via {provider.name}/{model}")
-        screened_jobs = llm.screen(jobs, profile,
-                                   batch_size=int(cfg.get("screen_batch_size", 8)),
-                                   jd_chars=int(cfg.get("screen_jd_chars", 1400)),
-                                   provider=provider, model=model)
+            print(f"  ! LLM screening unavailable: {e}")
+            screened_jobs = []
 
-    # If every batch failed, the digest would be empty and — worse — we would
-    # record these jobs as seen and never show them again. Bail instead.
-    if scorer == "llm" and not screened_jobs:
-        print("\n! screening scored nothing: every batch failed.\n"
-              "  Not recording these jobs, so the next run retries them.\n"
-              "  Check the warnings above (bad key, rate limit, wrong model id).")
-        return 1
+    # Jobs the model did not score are shown for review, never dropped.
+    scored = {j.job_id for j in screened_jobs}
+    unscored = [j for j in jobs if j.job_id not in scored]
+    for j in unscored:
+        j.match_flags = j.match_flags + ["AI screening unavailable"]
 
     threshold = float(cfg.get("score_threshold", 7.0))
     for job in screened_jobs:
         print(f"  screen result: {job.score:.1f}/10 | {job.company} | "
               f"{job.title} | {job.reason or 'no reason returned'}")
     top_n = int(cfg.get("max_per_digest", 5))
-    shortlist = sorted(
+    ranked = sorted(
         [j for j in screened_jobs if (j.score or 0) >= threshold],
         key=lambda j: (j.freshness_bucket == "last_7_days", -(j.score or 0)),
-    )[:top_n]
+    )
+    shortlist = ranked[:top_n]
+    # Eligible jobs below the threshold or over the cap stay visible.
+    picked = {j.job_id for j in shortlist}
+    others = [j for j in screened_jobs if j.job_id not in picked]
+    for j in others:
+        j.match_flags = j.match_flags + [f"Eligible; score {j.score:.1f}/10, not in top picks"]
+    review = others + unscored + review
     print(f"  {len(shortlist)} scored >= {threshold}")
 
     # ---- 4. draft
@@ -211,7 +274,8 @@ def cmd_run(args) -> int:
 
     # ---- 5. digest
     print("\n[5/5] digest")
-    subject, doc = digest_mod.build(shortlist, scanned, candidates, store.stats())
+    subject, doc = digest_mod.build(shortlist, scanned, candidates, store.stats(),
+                                    review=review, seen=seen_before, health=HEALTH)
     path = digest_mod.write(doc, cfg.get("digest_file", "out/digest.html"))
     print(f"  wrote {path}")
 
@@ -227,7 +291,7 @@ def cmd_run(args) -> int:
     else:
         print("  --send not passed, email skipped")
 
-    store.record(screened_jobs, emailed=sent)
+    _record(store, shortlist + review, sent)
     csv_path = store.export_csv(cfg.get("tracker_csv", "out/tracker.csv"))
 
     print(f"\nfunnel: {scanned} scanned -> {passed_filters} passed filters "
@@ -313,6 +377,9 @@ def main(argv=None) -> int:
     sap.add_argument("job_id", help="job_id shown in the digest or tracker.csv")
     sap.add_argument("--resume", help="local PDF/DOCX resume path to upload")
     sap.set_defaults(func=cmd_apply)
+
+    sv = sub.add_parser("verify-sources", help="check each company board (needs network)")
+    sv.set_defaults(func=cmd_verify_sources)
 
     ss = sub.add_parser("stats", help="tracker summary + CSV export")
     ss.set_defaults(func=cmd_stats)

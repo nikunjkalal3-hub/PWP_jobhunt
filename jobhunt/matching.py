@@ -11,7 +11,7 @@ import re
 from typing import Any
 
 from .fetch import Job
-from .experience import experience_year_mentions, has_positive_experience_requirement
+from .experience import assess_experience, experience_year_mentions, has_positive_experience_requirement
 
 SKILL_PATTERNS = {
     "java": (r"\bjava\b", 5.0),
@@ -75,7 +75,7 @@ def _experience_requirement(text: str) -> tuple[float, list[str], bool]:
     positive years requirement is a hard exclusion, whether mandatory or
     preferred. Listings with no stated experience remain eligible for review.
     """
-    if SENIOR_TITLE.search(text[:180]):
+    if SENIOR_TITLE.search(text.split("\n", 1)[0]):
         return 0.0, ["Senior/lead-level role is not suitable for a fresher"], True
 
     years = experience_year_mentions(text)
@@ -90,18 +90,10 @@ def _experience_requirement(text: str) -> tuple[float, list[str], bool]:
             message = "Prior professional experience is required; candidate is a fresher"
         return 0.0, [message], True
 
-    if not years:
-        early = re.search(
-            r"\b(fresher|new[- ]grad|graduate|entry[- ]level|trainee|junior|"
-            r"no prior experience|zero experience|0\s*years?)\b",
-            text, re.I
-        )
-        return (20.0 if early else 8.0), (
-            [] if early else ["Experience eligibility is unknown; verify the full job description before applying"]
-        ), False
+    if assess_experience(text) == "zero":
+        return 20.0, [], False
+    return 8.0, ["Experience eligibility is unknown; verify the full job description before applying"], False
 
-    # Explicit zero years is acceptable; positive requirements were rejected above.
-    return 20.0, [], False
 
 def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dict[str, Any]:
     """Score one posting from 0-100 and attach an explainable breakdown."""
@@ -162,6 +154,7 @@ def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dic
     )
 
     # 10 points: prefilter has already enforced the configured India locations.
+    flags.extend(job.review_flags)
     loc = location.lower()
     if re.search(r"\b(remote|work from home|wfh)\b", loc) and re.search(r"\bindia\b", loc):
         location_score = 10.0
@@ -186,7 +179,7 @@ def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dic
         text,
     )
     eligibility_status = "ineligible" if hard_reject else (
-        "needs_review" if (not experience_known or degree_restriction) else "eligible"
+        "needs_review" if (not experience_known or degree_restriction or job.review_flags) else "eligible"
     )
     if degree_restriction:
         flags.append("Explicit degree restriction found; confirm whether equivalent BCA qualifications are accepted (not scored)")
