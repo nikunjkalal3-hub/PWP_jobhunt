@@ -33,7 +33,7 @@ def test_strong_java_spring_fresher_role_scores_high_and_explains_match():
         "Junior Java Backend Developer",
         "Build Spring Boot REST APIs and backend services. Work with Hibernate, "
         "Spring Data JPA, PostgreSQL, SQL, JWT, Spring Security, Maven and JUnit. "
-        "Fresh graduates are welcome; 0-1 years experience.",
+        "Fresh graduates are welcome; 0 years experience.",
     )
     result = score_job(job, PROFILE)
     assert result["total"] >= 80
@@ -64,14 +64,14 @@ def test_mandatory_three_year_role_is_hard_disqualified_for_fresher():
     assert result["warnings"]
 
 
-def test_non_mandatory_two_year_preference_is_flagged_not_hard_rejected():
+def test_non_mandatory_two_year_preference_is_hard_rejected_for_zero_year_profile():
     job = make_job(
         "Java Developer",
         "Experience: 2 years preferred. Java, Spring Boot, REST APIs and SQL.",
     )
     result = score_job(job, PROFILE)
-    assert result["hard_disqualifier"] is False
-    assert any("not clearly mandatory" in flag for flag in result["warnings"])
+    assert result["hard_disqualifier"] is True
+    assert any("zero-experience fresher filter" in flag for flag in result["warnings"])
 
 
 def test_senior_role_is_hard_disqualified():
@@ -96,3 +96,24 @@ def test_match_jobs_sorts_best_first():
     ranked = match_jobs([weak, strong], PROFILE)
     assert ranked[0] is strong
     assert ranked[0].match_score >= ranked[1].match_score
+
+
+
+def test_zero_to_one_year_range_is_rejected_for_zero_experience_candidate():
+    job = make_job(
+        "Java Developer",
+        "Freshers may apply, but the listing states 0-1 years of experience.",
+    )
+    result = score_job(job, PROFILE)
+    assert result["hard_disqualifier"] is True
+    assert result["total"] <= 49
+
+
+def test_unspecified_experience_remains_reviewable_but_flagged():
+    job = make_job(
+        "Java Backend Developer",
+        "Build Java Spring Boot REST APIs and work with PostgreSQL.",
+    )
+    result = score_job(job, PROFILE)
+    assert result["hard_disqualifier"] is False
+    assert any("not stated clearly" in flag for flag in result["warnings"])
