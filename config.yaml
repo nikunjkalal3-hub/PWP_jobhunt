@@ -50,6 +50,18 @@ filters:
   internship_locations:
     - ahmedabad
     - gandhinagar
+    - delhi
+    - gurgaon
+    - gurugram
+    - noida
+    - mumbai
+    - pune
+    - bengaluru
+    - bangalore
+    - hyderabad
+    - lucknow
+    - jaipur
+    # Remote India internships are also accepted when explicitly identified as India-based.
 
   # Gujarat: Ahmedabad and Gandhinagar only. Other major Indian job markets below.
   locations:
@@ -113,6 +125,15 @@ sources:
     internship_cities:
       - Ahmedabad
       - Gandhinagar
+      - Delhi
+      - Gurgaon
+      - Noida
+      - Mumbai
+      - Pune
+      - Bengaluru
+      - Hyderabad
+      - Lucknow
+      - Jaipur
 
   jobsforceindia:
     enabled: true

@@ -59,7 +59,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     kept: list[Job] = []
     stats = {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0,
-             "early_career_fallback": 0, "experience": 0, "relevance": 0}
+             "unpaid": 0, "early_career_fallback": 0, "experience": 0, "relevance": 0}
     samples = {key: [] for key in stats}
     # Per-ATS counts reveal which providers deliver usable India opportunities.
     source_stats: dict[str, dict[str, int]] = {}
@@ -67,7 +67,11 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     def reject(reason: str, job: Job) -> None:
         evidence = f"{job.title or ''}\n{job.description or ''}"
-        if EARLY_CAREER_RE.search(evidence) or (
+        # Early-career keywords in long ATS descriptions often come from
+        # generic company boilerplate ("our associates", "graduate program").
+        # Require the signal in the actual title; technical evidence may still
+        # qualify a posting independently for audit.
+        if EARLY_CAREER_RE.search(job.title or "") or (
             re.search(r"\b(java|spring\s*boot)\b", evidence, re.I)
             and re.search(r"\b(backend|back[- ]end|rest\s*apis?|microservices?|server[- ]side)\b", evidence, re.I)
         ):
@@ -134,16 +138,25 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             reject("relevance", j)
             continue
 
-        is_internship = any(h in title.lower() for h in INTERNSHIP_HINTS)
         location_text = (j.location or "").lower()
+        pay_text = f"{title} {description} {j.salary or ''}".lower()
+        # Explicitly unpaid/volunteer roles are never suitable, whether full-time
+        # or internships. A missing salary on a regular job is not treated as unpaid.
+        if any(h in pay_text for h in UNPAID_HINTS):
+            reject("unpaid", j)
+            continue
+
+        is_internship = any(h in title.lower() for h in INTERNSHIP_HINTS)
         if is_internship:
-            if internship_locs and not any(loc in location_text for loc in internship_locs):
+            is_remote_india = any(h in location_text for h in REMOTE_HINTS) and bool(
+                INDIA_REMOTE_RE.search(location_text)
+            )
+            if internship_locs and not is_remote_india and not any(
+                loc in location_text for loc in internship_locs
+            ):
                 reject("internship", j)
                 continue
-            pay_text = f"{description} {j.salary or ''}".lower()
-            if any(h in pay_text for h in UNPAID_HINTS) or not any(
-                h in pay_text for h in PAID_HINTS
-            ):
+            if not any(h in pay_text for h in PAID_HINTS):
                 reject("internship", j)
                 continue
 
@@ -204,20 +217,20 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         f"  prefilter: {len(jobs)} -> {len(kept)} "
         f"(dropped title={stats['title']} relevance={stats['relevance']} "
         f"experience={stats['experience']} location={stats['location']} "
-        f"internship={stats['internship']} stale={stats['age']} "
+        f"internship={stats['internship']} unpaid={stats['unpaid']} stale={stats['age']} "
         f"unknown_date={stats['unknown_date']}; "
         f"early-career description matches={stats['early_career_fallback']})"
     )
     fresh = sum(j.freshness_bucket == "last_24_hours" for j in kept)
     recent = sum(j.freshness_bucket == "last_7_days" for j in kept)
     print(f"  freshness tiers: last 24h={fresh}, 2-7 days={recent}")
-    print("  source funnel (ATS: scanned -> passed; title/relevance/experience/location/internship/stale/unknown-date):")
+    print("  source funnel (ATS: scanned -> passed; title/relevance/experience/location/internship/unpaid/stale/unknown-date):")
     for source, counts in sorted(source_stats.items(), key=lambda item: (-item[1]["scanned"], item[0])):
         print(
             f"    {source}: {counts['scanned']} -> {counts['passed']}; "
             f"title={counts['title']} relevance={counts['relevance']} "
             f"experience={counts['experience']} location={counts['location']} "
-            f"internship={counts['internship']} stale={counts['age']} "
+            f"internship={counts['internship']} unpaid={counts['unpaid']} stale={counts['age']} "
             f"unknown_date={counts['unknown_date']}"
         )
     for reason, examples in samples.items():
