@@ -143,9 +143,12 @@ when they match the candidate's core skills and target_titles. Evaluate Java,
 Spring Boot, REST APIs, SQL, and backend project experience as relevant evidence
 when those skills appear in the profile. Do not invent skills absent from the profile.
 
-Also check hard requirements the candidate plainly cannot meet: security clearance,
-a mandatory degree, a legally required work location, or an explicitly mandatory
-technology/experience requirement.
+Do not use formal education, degree names, or degree-level preferences as a match,
+score penalty, or rejection reason. Most recruiters do not use degree keywords as
+a reliable proxy for role fit. Evaluate demonstrated skills, projects, role relevance,
+and experience instead. Still check non-degree hard requirements such as security
+clearance, legally required work location, and explicitly mandatory technology or
+experience requirements.
 
 Do not inflate scores, but do not apply mid-level standards to an entry-level candidate.
 
