@@ -4,8 +4,7 @@ A personal job-search agent. It reads public ATS APIs every morning, throws away
 the ~99% that don't fit you, scores what's left against your resume, drafts an
 application kit for the best few, and emails you a digest.
 
-**It never submits an application.** It finds, filters, ranks and drafts. You
-read the digest, edit the cover note, and press submit yourself.
+**Applications use local, human-supervised assistance.** The pipeline finds, filters, ranks and drafts. An optional local Playwright helper opens a tracked job, prefills explicitly known contact fields and uploads your resume. It never clicks Submit or answers legal/eligibility declarations.
 
 ```
 2000 postings  →  40 candidates  →  5 in your inbox
@@ -167,6 +166,27 @@ Everything except Anthropic goes over plain `requests`, so you can delete the
 
 Adding a provider is one class in [`jobhunt/providers.py`](jobhunt/providers.py)
 with a `complete()` method, plus an entry in the `PROVIDERS` dict.
+
+---
+
+## Assisted applications (local computer only)
+
+The daily GitHub Actions runner only discovers and prepares jobs. Browser automation runs on your own computer so it can use your local resume and your logged-in browser session. Install the optional browser dependency:
+
+```bash
+pip install -r requirements-apply.txt
+python -m playwright install chromium
+```
+
+After a job appears in your tracker/digest, run:
+
+```bash
+python -m jobhunt apply "greenhouse:company:job-id" --resume "C:/path/to/resume.pdf"
+```
+
+The helper opens the official application page, fills only contact fields explicitly present in your private `profile.json`, and attaches the resume when the page exposes a file input. Review all fields, answer every eligibility/work-authorisation/declaration question yourself, and press Submit manually. It does not bypass login, CAPTCHA, or site protections. Unsupported ATS forms may require manual completion.
+
+The profile extractor does not collect email/phone/LinkedIn by default; add accurate values to your local `profile.json` if you want those fields prefilled. Never add passwords, government IDs, or sensitive declarations to the profile.
 
 ---
 
