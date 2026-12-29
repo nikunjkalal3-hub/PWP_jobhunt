@@ -32,6 +32,8 @@ filters:
     - '\bengineering\s+trainee\b'
     - '\b(associate|junior|graduate|entry[- ]level)\s+(system|technology|application)\s+(engineer|developer|analyst)\b'
     - '\b(application\s+development|software\s+development)\s+(engineer|analyst)\b'
+    # Broad candidate net; the Java/backend relevance gate remains mandatory.
+    - '\b(developer|engineer|programmer)\b'
     - '\b(technology|systems?)\s+analyst\b'
 
   exclude_titles:
