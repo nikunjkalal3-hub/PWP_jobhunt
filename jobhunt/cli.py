@@ -151,7 +151,9 @@ def cmd_run(args) -> int:
     if not jobs:
         subject, doc = digest_mod.build([], scanned, 0, store.stats())
         path = digest_mod.write(doc, cfg.get("digest_file", "out/digest.html"))
+        csv_path = store.export_csv(cfg.get("tracker_csv", "out/tracker.csv"))
         print(f"\nnothing new today. preview: {path}")
+        print(f"tracker: {csv_path}")
         return 0
 
     # ---- 3. screen
