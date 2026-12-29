@@ -1,11 +1,12 @@
 """jobhunt CLI: profile -> fetch -> prefilter -> screen -> draft -> digest -> mail.
 
-The agent never submits an application. It finds, filters, ranks and drafts.
-A human reads the digest, edits the note, and presses submit.
+The browser helper pre-fills known fields but leaves final review and submission
+to the candidate.
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import sys
@@ -247,7 +248,16 @@ def cmd_apply(args) -> int:
     store = Store(cfg.get("seen_file", "seen.json"))
     row = store.data.get(args.job_id)
     if row is None:
+        # GitHub Actions keeps seen.json in its cache; the downloadable
+        # tracker CSV is the portable hand-off to the user's local machine.
+        tracker = Path(cfg.get("tracker_csv", "out/tracker.csv"))
+        if tracker.exists():
+            with tracker.open(newline="", encoding="utf-8") as handle:
+                row = next((dict(item) for item in csv.DictReader(handle)
+                            if item.get("job_id") == args.job_id), None)
+    if row is None:
         print(f"unknown job_id: {args.job_id}")
+        print("If this job came from GitHub Actions, download and extract the latest workflow artifact first.")
         return 1
     profile_path = Path(cfg.get("profile_file", "profile.json"))
     if not profile_path.exists():
@@ -274,7 +284,7 @@ def main(argv=None) -> int:
     _load_env()
     p = argparse.ArgumentParser(
         prog="jobhunt",
-        description="Personal job-search agent. Finds and drafts; never submits.")
+        description="Personal job-search agent. Finds, drafts and safely assists applications.")
     p.add_argument("--config", default="config.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
 
