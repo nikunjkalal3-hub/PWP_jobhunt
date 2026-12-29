@@ -102,12 +102,12 @@ seen_file: seen.json
 digest_file: out/digest.html
 tracker_csv: out/tracker.csv
 
-# Public India jobs APIs; four role queries per city, plus remote and limited local internships.
+# Public India jobs APIs; deduplicated high-coverage queries reduce provider throttling.
 sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java", "Spring Boot", "Java Developer", "Java Backend Developer", "Java Software Engineer", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
+    queries: ["Java", "Spring Boot", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
     internship_queries: ["Java", "Spring Boot"]
     include_remote: true
     cities:
@@ -138,7 +138,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
-    queries: ["Java", "Spring Boot", "Java Developer", "Java Backend Developer", "Java Software Engineer", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
+    queries: ["Java", "Spring Boot", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
     include_remote: true
     cities:
       - Ahmedabad

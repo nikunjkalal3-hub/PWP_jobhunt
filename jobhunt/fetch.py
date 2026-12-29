@@ -233,7 +233,7 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
             return []
 
     jobs: list[Job] = []
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=1) as pool:
         futures = [pool.submit(one, search) for search in searches]
         for future in as_completed(futures):
             jobs.extend(future.result())
