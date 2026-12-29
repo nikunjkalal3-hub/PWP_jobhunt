@@ -177,3 +177,18 @@ def test_prior_experience_required_without_year_count_is_rejected():
     cfg = _filters()
     job = _job("Java Developer", description="Prior professional experience is required.")
     assert prefilter([job], cfg) == []
+
+
+def test_broad_developer_and_engineer_titles_still_require_java_backend_evidence():
+    cfg = _filters()
+    relevant = [
+        _job("Product Engineer", description="Build Java Spring Boot backend services and REST APIs."),
+        _job("Developer", description="Develop Java backend applications using Hibernate and PostgreSQL."),
+        _job("Software Engineer", description="Build Java Spring Boot microservices."),
+    ]
+    unrelated = [
+        _job("Data Engineer", description="Build Python ETL pipelines and dashboards."),
+        _job("QA Engineer", description="Manual testing of web applications."),
+        _job("Sales Engineer", description="Customer demos, sales support and account growth."),
+    ]
+    assert prefilter(relevant + unrelated, cfg) == relevant
