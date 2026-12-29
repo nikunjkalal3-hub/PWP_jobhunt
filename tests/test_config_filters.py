@@ -167,9 +167,10 @@ def test_generic_cloud_and_non_java_full_stack_roles_are_rejected():
         _job("Associate SDE", description="Build Java services and REST APIs."),
         _job("Software Engineer", description="Develop Spring Boot microservices and REST APIs."),
         _job("Java Developer", description="Maintain Java applications."),
+        _job("Backend Engineer", description="Java, SQL and application development."),
     ]
     kept = prefilter(jobs, cfg)
-    assert kept == jobs[-3:]
+    assert kept == jobs[-4:]
 
 
 def test_prior_experience_required_without_year_count_is_rejected():
