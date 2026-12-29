@@ -213,3 +213,21 @@ def test_broad_developer_and_engineer_titles_still_require_java_backend_evidence
         _job("Sales Engineer", description="Customer demos, sales support and account growth."),
     ]
     assert prefilter(relevant + unrelated, cfg) == relevant
+
+
+def test_filter_audit_records_rejection_reason_and_kept_jobs(tmp_path):
+    cfg = dict(_filters(), audit_file=str(tmp_path / "audit.csv"))
+    fresh = _job("Java Backend Developer", "Ahmedabad",
+                 "Spring Boot, REST APIs and backend services.")
+    exp_rejected = _job("Junior Java Developer", "Ahmedabad",
+                        "Requires 2 years of Java backend experience.")
+    unrelated = _job("Account Executive", "Ahmedabad", "Sales and customer growth.")
+    kept = prefilter([fresh, exp_rejected, unrelated], cfg)
+    assert kept == [fresh]
+    import csv
+    with (tmp_path / "audit.csv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert [(row["decision"], row["reason"]) for row in rows] == [
+        ("passed", ""), ("rejected", "experience")
+    ]
+    assert rows[1]["title"] == "Junior Java Developer"
