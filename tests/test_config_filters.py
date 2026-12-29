@@ -225,7 +225,11 @@ def test_filter_audit_records_rejection_reason_and_kept_jobs(tmp_path):
     exp_rejected = _job("Junior Java Developer", "Ahmedabad",
                         "Requires 2 years of Java backend experience.")
     unrelated = _job("Account Executive", "Ahmedabad", "Sales and customer growth.")
-    kept = prefilter([fresh, exp_rejected, unrelated], cfg)
+    boilerplate_only = _job(
+        "Account Executive", "Ahmedabad",
+        "Our associates collaborate with teams across the company."
+    )
+    kept = prefilter([fresh, exp_rejected, unrelated, boilerplate_only], cfg)
     assert kept == [fresh]
     import csv
     with (tmp_path / "audit.csv").open(encoding="utf-8", newline="") as handle:
