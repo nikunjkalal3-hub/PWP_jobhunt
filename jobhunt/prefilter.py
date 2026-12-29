@@ -59,9 +59,14 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     stats = {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0,
              "early_career_fallback": 0, "experience": 0, "relevance": 0}
     samples = {key: [] for key in stats}
+    # Per-ATS counts reveal which providers deliver usable India opportunities.
+    source_stats: dict[str, dict[str, int]] = {}
 
     def reject(reason: str, job: Job) -> None:
         stats[reason] += 1
+        source = (job.ats or "unknown").lower()
+        bucket = source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})
+        bucket[reason] += 1
         if len(samples[reason]) < 5:
             samples[reason].append(
                 f"{job.company} | {job.title} | {job.location or 'location missing'} "
@@ -69,6 +74,8 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             )
 
     for j in jobs:
+        source = (j.ats or "unknown").lower()
+        source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})["scanned"] += 1
         title = j.title or ""
         description = j.description or ""
         title_match = _any_match(inc, title)
@@ -150,6 +157,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             j.freshness_bucket = "last_24_hours"
 
         kept.append(j)
+        source_stats[source]["passed"] += 1
 
     print(
         f"  prefilter: {len(jobs)} -> {len(kept)} "
@@ -162,6 +170,15 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     fresh = sum(j.freshness_bucket == "last_24_hours" for j in kept)
     recent = sum(j.freshness_bucket == "last_7_days" for j in kept)
     print(f"  freshness tiers: last 24h={fresh}, 2-7 days={recent}")
+    print("  source funnel (ATS: scanned -> passed; title/relevance/experience/location/internship/stale/unknown-date):")
+    for source, counts in sorted(source_stats.items(), key=lambda item: (-item[1]["scanned"], item[0])):
+        print(
+            f"    {source}: {counts['scanned']} -> {counts['passed']}; "
+            f"title={counts['title']} relevance={counts['relevance']} "
+            f"experience={counts['experience']} location={counts['location']} "
+            f"internship={counts['internship']} stale={counts['age']} "
+            f"unknown_date={counts['unknown_date']}"
+        )
     for reason, examples in samples.items():
         if examples:
             print(f"  filter sample [{reason}]: " + " || ".join(examples))
