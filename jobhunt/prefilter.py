@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from .fetch import Job
+from .experience import has_positive_experience_requirement
 
 REMOTE_HINTS = ("remote", "anywhere", "work from home", "wfh", "distributed")
 INDIA_REMOTE_RE = re.compile(r"\bindia\b|\bremote\s*[-(]?\s*in\b", re.I)
@@ -56,7 +57,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     kept: list[Job] = []
     stats = {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0,
-             "early_career_fallback": 0}
+             "early_career_fallback": 0, "experience": 0, "relevance": 0}
     samples = {key: [] for key in stats}
 
     def reject(reason: str, job: Job) -> None:
@@ -84,6 +85,30 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             continue
         if early_technical:
             stats["early_career_fallback"] += 1
+
+        # The candidate has zero professional experience. Reject positive
+        # years requirements, including 0-1 ranges and "preferred" experience.
+        # An unstated experience level remains eligible for manual/AI review.
+        if has_positive_experience_requirement(f"{title}\n{description}"):
+            reject("experience", j)
+            continue
+
+        # Broad titles must prove Java plus backend work. A Java-specific title
+        # is sufficient; generic, cloud and full-stack titles need both signals.
+        combined = f"{title}\n{description}"
+        java_signal = bool(re.search(r"\b(java|spring\s*boot)\b", combined, re.I))
+        java_title = bool(re.search(r"\b(java|spring\s*boot)\b", title, re.I))
+        backend_work = bool(re.search(
+            r"\b(backend|back[- ]end|server[- ]side|rest\s*apis?|http\s*apis?|"
+            r"api development|spring\s*boot|hibernate|spring\s*data\s*jpa|"
+            r"\bjpa\b|microservices?|jdbc|web services?)\b",
+            description, re.I
+        ))
+        if cfg.get("require_java_backend_relevance", True) and not (
+            java_signal and (java_title or backend_work)
+        ):
+            reject("relevance", j)
+            continue
 
         is_internship = any(h in title.lower() for h in INTERNSHIP_HINTS)
         location_text = (j.location or "").lower()
@@ -127,7 +152,8 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     print(
         f"  prefilter: {len(jobs)} -> {len(kept)} "
-        f"(dropped title={stats['title']} location={stats['location']} "
+        f"(dropped title={stats['title']} relevance={stats['relevance']} "
+        f"experience={stats['experience']} location={stats['location']} "
         f"internship={stats['internship']} stale={stats['age']} "
         f"unknown_date={stats['unknown_date']}; "
         f"early-career description matches={stats['early_career_fallback']})"
