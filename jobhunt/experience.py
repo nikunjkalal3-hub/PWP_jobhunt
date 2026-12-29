@@ -16,7 +16,7 @@ _RANGE = re.compile(
 _SINGLE_PATTERNS = (
     re.compile(
         rf"\b({_NUMBER})\s*\+?\s*(?:years?|yrs?)\s*(?:of\s+)?"
-        rf"(?:(?:professional|relevant|overall|work|hands[- ]on)\s+)?experience\b",
+        rf"(?:(?:of\s+)?(?:[A-Za-z][A-Za-z0-9&/,+.-]*\s+){{0,4}})?experience\b",
         re.I,
     ),
     re.compile(
