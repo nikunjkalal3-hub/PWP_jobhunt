@@ -53,11 +53,14 @@ def _card(j: Job) -> str:
         f"Backend responsibilities: {breakdown.get('backend_responsibilities', 0):.0f}/20",
         f"Fresher suitability: {breakdown.get('fresher_suitability', 0):.0f}/20",
         f"Location: {breakdown.get('location', 0):.0f}/10",
-        f"Projects/education: {breakdown.get('project_education', 0):.0f}/5",
+        f"Project evidence: {breakdown.get('project_evidence', 0):.0f}/5",
     ] if breakdown else []
     matched = breakdown.get("matched_skills") or []
     if matched:
         match_rows.append("Matched skills: " + ", ".join(matched[:8]))
+    eligibility = breakdown.get("eligibility_status")
+    if eligibility:
+        match_rows.append("Eligibility: " + str(eligibility).replace("_", " "))
     match_rows.extend("Warning: " + str(flag) for flag in (breakdown.get("warnings") or []))
     match_html = _section("Match breakdown", _bullets(match_rows))
 
