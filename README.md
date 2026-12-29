@@ -32,13 +32,13 @@ python -m jobhunt run --mock --scorer keyword
 ```
 
 `--mock` runs bundled fixtures through the **real parsers** — no network.
-`--scorer keyword` swaps the LLM for a dumb token-overlap stub, so the whole
-pipeline runs with no secrets configured. You should see:
+`--scorer keyword` swaps LLM screening for the deterministic Java/backend
+matcher, so the whole pipeline runs with no secrets configured. You should see:
 
 ```
 [2/5] filtering
   prefilter: 12 -> 5 (dropped title=5 location=1 stale=1)
-[3/5] screening 5 jobs (keyword stub — DEV ONLY)
+[3/5] screening 5 jobs (deterministic matcher — OFFLINE MODE)
   3 scored >= 7.0
 [5/5] digest
   wrote out/digest.html
@@ -48,9 +48,9 @@ funnel: 12 scanned -> 5 passed filters -> 5 new -> 3 in digest
 
 Open `out/digest.html` in a browser. That's the email you'd have received.
 
-> The keyword scorer is **dev-only**. It cannot tell a Staff role from a
-> new-grad one and has no idea what the words mean. It exists to prove the
-> plumbing, never to build a digest you'd act on.
+> The offline matcher uses explicit skill, backend, experience and location
+> signals, but it does not replace semantic review of a real job description.
+> Use the LLM screen for the daily digest.
 
 ---
 
@@ -89,11 +89,23 @@ filters:
   exclude_titles: ['\b(staff|principal)\b', '\b(manager)\b', ...]
   locations: [bangalore, bengaluru, india]
   allow_remote: true
+  require_java_backend_relevance: true
   primary_age_days: 1
   max_age_days: 7
 score_threshold: 7.0
 max_per_digest: 8
 ```
+
+**Zero-experience gate:** listings that state any positive experience range
+(including 0–1 years) or require prior professional experience are rejected,
+even when the years are described as preferred. A missing experience statement
+remains eligible for review rather than being assumed to mean "fresher".
+
+**Java/backend relevance gate:** Java/Spring-specific titles can pass directly.
+Generic Software Engineer, SDE, cloud and full-stack titles must show Java or
+Spring plus concrete backend evidence such as REST APIs, server-side services,
+Spring Boot, JPA/Hibernate or microservices. This preserves broad title
+coverage without treating unrelated software jobs as matches.
 
 > **`sde` does not match "Software Development Engineer".** They share no
 > substring. Use `\bsde\b` for the acronym *and* list the spelled-out variants
@@ -249,8 +261,9 @@ No network, no API key, no cost. The suite covers:
 - the two bugs that cost me an evening each: Lever's epoch-ms timestamps
   (fixture dates are generated relative to *now*, never hardcoded, so they
   can't silently age past the freshness gate) and the `\bsde\b` regex
-- prefilter rejects the planted junk: wrong seniority, wrong city, wrong
-  function, a stale posting, an unlisted Ashby draft
+- prefilter rejects the planted junk: positive experience requirements,
+  weak Java/backend relevance, wrong seniority/city/function, stale postings
+  and unlisted Ashby drafts
 - the LLM layer with the provider stubbed: batching splits at the configured
   size, JD truncation is applied before send, fenced/preamble/object-or-array
   JSON all parse, scores land on the right job when returned out of order, a
