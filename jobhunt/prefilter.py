@@ -67,7 +67,11 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     def reject(reason: str, job: Job) -> None:
         evidence = f"{job.title or ''}\n{job.description or ''}"
-        if EARLY_CAREER_RE.search(evidence) or (
+        # Early-career keywords in long ATS descriptions often come from
+        # generic company boilerplate ("our associates", "graduate program").
+        # Require the signal in the actual title; technical evidence may still
+        # qualify a posting independently for audit.
+        if EARLY_CAREER_RE.search(job.title or "") or (
             re.search(r"\b(java|spring\s*boot)\b", evidence, re.I)
             and re.search(r"\b(backend|back[- ]end|rest\s*apis?|microservices?|server[- ]side)\b", evidence, re.I)
         ):
