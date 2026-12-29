@@ -117,3 +117,33 @@ def test_unspecified_experience_remains_reviewable_but_flagged():
     result = score_job(job, PROFILE)
     assert result["hard_disqualifier"] is False
     assert any("not stated clearly" in flag for flag in result["warnings"])
+
+
+
+def test_education_does_not_change_job_match_score():
+    job = make_job(
+        "Java Backend Developer",
+        "Build Java Spring Boot REST APIs and backend services with PostgreSQL.",
+    )
+    without_education = dict(PROFILE)
+    without_education.pop("education", None)
+    with_unrelated_degree = dict(PROFILE, education="Bachelor of Arts in History")
+
+    score_without = score_job(job, without_education)["total"]
+    score_with = score_job(job, with_unrelated_degree)["total"]
+
+    assert score_with == score_without
+
+
+def test_project_evidence_still_contributes_to_job_match_score():
+    job = make_job(
+        "Java Backend Developer",
+        "Build Java Spring Boot REST APIs and backend services with PostgreSQL.",
+    )
+    without_projects = dict(PROFILE, notable_projects=[])
+    with_projects = dict(PROFILE)
+
+    score_without = score_job(job, without_projects)["total"]
+    score_with = score_job(job, with_projects)["total"]
+
+    assert score_with > score_without
