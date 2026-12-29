@@ -62,7 +62,7 @@ def test_config_keeps_only_configured_cities_or_remote():
     assert [job.location for job in kept] == [
         "Ahmedabad, Gujarat", "Mumbai, Maharashtra", "Bengaluru, Karnataka",
         "Noida, Uttar Pradesh", "Gurugram, Haryana", "Lucknow, Uttar Pradesh",
-        "Jaipur, Rajasthan", "Chennai, Tamil Nadu", "Remote - India"
+        "Jaipur, Rajasthan", "Remote - India"
     ]
 
 
@@ -94,12 +94,33 @@ def test_location_is_not_inferred_from_job_title():
 
 
 
-def test_india_country_level_location_is_allowed_but_indianapolis_is_not():
+def test_generic_india_location_is_not_assumed_to_be_a_target_city():
     cfg = _filters()
     india = _job("Java Developer", "India")
+    remote_india = _job("Java Developer", "Remote - India")
     unrelated = _job("Java Developer", "Indianapolis, USA")
-    kept = prefilter([india, unrelated], cfg)
-    assert kept == [india]
+    kept = prefilter([india, remote_india, unrelated], cfg)
+    assert kept == [remote_india]
+
+
+def test_only_requested_indian_markets_are_configured():
+    config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+    expected = {
+        "Ahmedabad", "Gandhinagar", "Delhi", "Gurgaon", "Noida",
+        "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur",
+    }
+    for source in ("youth4work", "jobsforceindia"):
+        assert set(config["sources"][source]["cities"]) == expected
+
+
+def test_discovery_queries_cover_java_and_broader_entry_level_titles():
+    config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+    for source in ("youth4work", "jobsforceindia"):
+        queries = {q.lower() for q in config["sources"][source]["queries"]}
+        assert {"java", "spring boot", "java developer", "java backend developer",
+                "java software engineer", "backend developer", "software developer",
+                "associate software engineer", "graduate engineer trainee",
+                "programmer analyst"} <= queries
 
 
 def test_generic_graduate_title_requires_technical_description():

@@ -53,37 +53,21 @@ filters:
 
   # Gujarat: Ahmedabad and Gandhinagar only. Other major Indian job markets below.
   locations:
+    # Explicit target markets only; do not treat every India location as a match.
     - ahmedabad
     - gandhinagar
     - delhi
     - new delhi
-    - ncr
     - gurgaon
     - gurugram
     - noida
-    - greater noida
-    - ghaziabad
-    - faridabad
     - mumbai
-    - navi mumbai
-    - thane
     - pune
     - bengaluru
     - bangalore
     - hyderabad
-    - chennai
-    - kolkata
-    - jaipur
     - lucknow
-    - indore
-    - chandigarh
-    - mohali
-    - kochi
-    - coimbatore
-    - nagpur
-    - bhopal
-    - bhubaneswar
-    - visakhapatnam
+    - jaipur
 
   allow_remote: true
   require_java_backend_relevance: true
@@ -109,7 +93,7 @@ sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java", "Spring Boot", "Backend Developer", "Software Engineer"]
+    queries: ["Java", "Spring Boot", "Java Developer", "Java Backend Developer", "Java Software Engineer", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
     internship_queries: ["Java", "Spring Boot"]
     include_remote: true
     cities:
@@ -122,18 +106,8 @@ sources:
       - Pune
       - Bengaluru
       - Hyderabad
-      - Chennai
-      - Kolkata
-      - Jaipur
       - Lucknow
-      - Indore
-      - Chandigarh
-      - Kochi
-      - Coimbatore
-      - Nagpur
-      - Bhopal
-      - Bhubaneswar
-      - Visakhapatnam
+      - Jaipur
     internship_cities:
       - Ahmedabad
       - Gandhinagar
@@ -141,7 +115,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
-    queries: ["Java", "Spring Boot", "Backend Developer", "Software Engineer"]
+    queries: ["Java", "Spring Boot", "Java Developer", "Java Backend Developer", "Java Software Engineer", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
     include_remote: true
     cities:
       - Ahmedabad
@@ -153,18 +127,8 @@ sources:
       - Pune
       - Bengaluru
       - Hyderabad
-      - Chennai
-      - Kolkata
-      - Jaipur
       - Lucknow
-      - Indore
-      - Chandigarh
-      - Kochi
-      - Coimbatore
-      - Nagpur
-      - Bhopal
-      - Bhubaneswar
-      - Visakhapatnam
+      - Jaipur
 
   workday:
     enabled: false  # Disabled: Workday rate-limits GitHub Actions requests (HTTP 429).

@@ -135,8 +135,10 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             is_remote = allow_remote and any(h in location_text for h in REMOTE_HINTS)
             remote_is_india = bool(INDIA_REMOTE_RE.search(location_text))
             is_allowed_city = any(loc in location_text for loc in locs)
-            country_is_india = bool(re.search(r"\bindia\b", location_text))
-            if not is_allowed_city and not country_is_india and not (is_remote and remote_is_india):
+            # A generic "India" location is too broad for the candidate's
+            # explicitly selected cities. Only configured cities or India-remote
+            # postings pass; never infer a city from the company address.
+            if not is_allowed_city and not (is_remote and remote_is_india):
                 reject("location", j)
                 continue
 
