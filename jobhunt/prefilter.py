@@ -98,6 +98,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         combined = f"{title}\n{description}"
         java_signal = bool(re.search(r"\b(java|spring\s*boot)\b", combined, re.I))
         java_title = bool(re.search(r"\b(java|spring\s*boot)\b", title, re.I))
+        backend_title = bool(re.search(r"\b(back[- ]?end|api)\b", title, re.I))
         backend_work = bool(re.search(
             r"\b(backend|back[- ]end|server[- ]side|rest\s*apis?|http\s*apis?|"
             r"api development|spring\s*boot|hibernate|spring\s*data\s*jpa|"
@@ -105,7 +106,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             description, re.I
         ))
         if cfg.get("require_java_backend_relevance", True) and not (
-            java_signal and (java_title or backend_work)
+            java_signal and (java_title or backend_title or backend_work)
         ):
             reject("relevance", j)
             continue
