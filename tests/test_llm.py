@@ -452,3 +452,25 @@ def test_store_never_records_a_job_without_a_score(tmp_path):
     store.record([job], emailed=False)
 
     assert store.data == {}
+
+
+def test_unknown_experience_caps_llm_recommendation_and_sends_eligibility_evidence():
+    jobs = make_jobs(1)
+    jobs[0].match_score = 88.0
+    jobs[0].match_breakdown = {
+        "total": 88.0, "matched_skills": ["Java"],
+        "hard_disqualifier": False, "experience_status": "unknown",
+    }
+    jobs[0].description = "Java role. Experience: 0-1 years preferred."
+    stub = StubProvider([scores_reply(jobs, score=10.0, reason="strong skills")])
+    llm.screen(jobs, PROFILE, provider=stub, model="m")
+    assert jobs[0].score <= 6.9
+    assert "0-1 years" in stub.payload()[0]["eligibility_evidence"]
+
+
+def test_keyword_screen_caps_unknown_experience_at_review_threshold():
+    jobs = make_jobs(1)
+    jobs[0].description = "Java, Spring Boot, REST APIs and PostgreSQL."
+    llm.keyword_screen(jobs, PROFILE)
+    assert jobs[0].match_breakdown["experience_status"] == "unknown"
+    assert jobs[0].score <= 6.9

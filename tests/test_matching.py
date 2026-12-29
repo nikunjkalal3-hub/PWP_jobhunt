@@ -116,7 +116,7 @@ def test_unspecified_experience_remains_reviewable_but_flagged():
     )
     result = score_job(job, PROFILE)
     assert result["hard_disqualifier"] is False
-    assert any("not stated clearly" in flag for flag in result["warnings"])
+    assert any("Experience eligibility is unknown" in flag for flag in result["warnings"])
 
 
 
@@ -147,3 +147,44 @@ def test_project_evidence_still_contributes_to_job_match_score():
     score_with = score_job(job, with_projects)["total"]
 
     assert score_with > score_without
+
+
+def test_unknown_experience_is_review_only_and_cannot_score_as_strong_match():
+    job = make_job(
+        "Associate SDE",
+        "Build Java services and REST APIs using Spring Boot and PostgreSQL.",
+    )
+    result = score_job(job, PROFILE)
+    assert result["experience_status"] == "unknown"
+    assert result["eligibility_status"] == "needs_review"
+    assert result["fresher_suitability"] == 8.0
+    assert result["total"] <= 69.0
+
+
+def test_explicit_fresher_role_can_reach_strong_match_score():
+    job = make_job(
+        "Associate Java Developer",
+        "Freshers welcome. 0 years of professional experience. "
+        "Build Java Spring Boot REST APIs and backend services with PostgreSQL.",
+    )
+    result = score_job(job, PROFILE)
+    assert result["experience_status"] == "verified_fresher"
+    assert result["eligibility_status"] == "eligible"
+    assert result["total"] > 69.0
+
+
+def test_explicit_degree_restriction_is_manual_review_not_fit_penalty():
+    base = make_job(
+        "Java Backend Developer",
+        "Freshers welcome. 0 years experience. Build Java Spring Boot REST APIs.",
+    )
+    restricted = make_job(
+        "Java Backend Developer",
+        "Freshers welcome. 0 years experience. Build Java Spring Boot REST APIs. "
+        "B.Tech in Computer Science only.",
+    )
+    base_result = score_job(base, PROFILE)
+    restricted_result = score_job(restricted, PROFILE)
+    assert restricted_result["degree_restriction_review"] is True
+    assert restricted_result["eligibility_status"] == "needs_review"
+    assert restricted_result["total"] == base_result["total"]

@@ -133,8 +133,9 @@ Seniority must match the candidate profile's stated years_experience and seniori
 Do NOT assume the candidate has 3 years of experience. For a fresher/new-grad/junior
 profile, treat 0 years of professional experience as expected, not as a defect.
 Give meaningful credit for relevant projects, internships, coursework, and demonstrated
-skills. Do not reject a role merely because it asks for 1-2 years if the core stack
-matches and the requirement is not explicitly mandatory. Penalise genuinely senior
+skills. For this candidate, any explicit positive experience range (including 0-1 years)
+or prior-work requirement is ineligible and must never be rescued by a high skill score.
+If experience is not stated, mark the role as unverified rather than assuming fresher eligibility. Penalise genuinely senior
 roles (senior/staff/lead/principal/manager) for a fresher. Do not penalise junior,
 associate, graduate, or entry-level roles for lacking professional years.
 
@@ -143,12 +144,10 @@ when they match the candidate's core skills and target_titles. Evaluate Java,
 Spring Boot, REST APIs, SQL, and backend project experience as relevant evidence
 when those skills appear in the profile. Do not invent skills absent from the profile.
 
-Do not use formal education, degree names, or degree-level preferences as a match,
-score penalty, or rejection reason. Most recruiters do not use degree keywords as
-a reliable proxy for role fit. Evaluate demonstrated skills, projects, role relevance,
-and experience instead. Still check non-degree hard requirements such as security
-clearance, legally required work location, and explicitly mandatory technology or
-experience requirements.
+Do not use formal education or degree names to increase or decrease skill-fit scores.
+If a posting explicitly limits applicants to a degree, surface it as an eligibility
+question for manual review; do not automatically reject BCA or assume equivalence.
+Evaluate demonstrated skills, projects, role relevance, and experience separately.
 
 Do not inflate scores, but do not apply mid-level standards to an entry-level candidate.
 
@@ -179,6 +178,10 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
             "title": j.title,
             "location": j.location,
             "description": j.description[:jd_chars],
+            "eligibility_evidence": "\n".join(
+                line for line in re.split(r"(?<=[.!?])\s+|\n", j.description or "")
+                if re.search(r"experience|years?|fresher|graduate|degree|bachelor|b\.?tech|bca|intern|stipend|paid|unpaid|employment", line, re.I)
+            )[:3000],
             "deterministic_match": j.match_breakdown,
         } for j in batch]
 
@@ -211,6 +214,9 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
                 final_score = round((j.match_score / 10.0) * 0.65 + ai_score * 0.35, 1)
                 if j.match_breakdown.get("hard_disqualifier"):
                     final_score = min(final_score, 4.9)
+                elif j.match_breakdown.get("experience_status") == "unknown":
+                    # Unknown experience eligibility is not proof of fresher fit.
+                    final_score = min(final_score, 6.9)
                 j.match_breakdown["ai_score"] = ai_score
                 j.match_breakdown["final_score"] = final_score
                 j.score = final_score
@@ -299,6 +305,8 @@ def keyword_screen(jobs: list[Job], profile: dict, **_) -> list[Job]:
     ranked = match_jobs(jobs, profile)
     for job in ranked:
         job.score = round((job.match_score or 0.0) / 10.0, 1)
+        if job.match_breakdown.get("experience_status") == "unknown":
+            job.score = min(job.score, 6.9)
         matched = ", ".join(job.match_breakdown.get("matched_skills", [])[:5])
         job.reason = (
             f"Deterministic match {job.match_score:.0f}/100; "
