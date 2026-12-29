@@ -62,7 +62,7 @@ def test_config_keeps_only_configured_cities_or_remote():
     assert [job.location for job in kept] == [
         "Ahmedabad, Gujarat", "Mumbai, Maharashtra", "Bengaluru, Karnataka",
         "Noida, Uttar Pradesh", "Gurugram, Haryana", "Lucknow, Uttar Pradesh",
-        "Jaipur, Rajasthan", "Chennai, Tamil Nadu", "Remote - India"
+        "Jaipur, Rajasthan", "Remote - India"
     ]
 
 
