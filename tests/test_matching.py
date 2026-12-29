@@ -116,7 +116,7 @@ def test_unspecified_experience_remains_reviewable_but_flagged():
     )
     result = score_job(job, PROFILE)
     assert result["hard_disqualifier"] is False
-    assert any("not stated clearly" in flag for flag in result["warnings"])
+    assert any("Experience eligibility is unknown" in flag for flag in result["warnings"])
 
 
 
