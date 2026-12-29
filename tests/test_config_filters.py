@@ -213,3 +213,13 @@ def test_broad_developer_and_engineer_titles_still_require_java_backend_evidence
         _job("Sales Engineer", description="Customer demos, sales support and account growth."),
     ]
     assert prefilter(relevant + unrelated, cfg) == relevant
+
+
+def test_rejection_samples_are_reported_per_source(capsys):
+    cfg = _filters()
+    job = _job("Java Developer", "India", "Build Java Spring Boot backend services.")
+    job.ats = "youth4work"
+    assert prefilter([job], cfg) == []
+    output = capsys.readouterr().out
+    assert "source sample [youth4work/location]" in output
+    assert "Example | Java Developer | India" in output

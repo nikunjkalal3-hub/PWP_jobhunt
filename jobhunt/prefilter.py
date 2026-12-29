@@ -59,6 +59,9 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     stats = {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0,
              "early_career_fallback": 0, "experience": 0, "relevance": 0}
     samples = {key: [] for key in stats}
+    # Keep examples per source too: global samples can be dominated by
+    # overseas boards and hide why India-focused providers were rejected.
+    source_samples: dict[str, dict[str, list[str]]] = {}
     # Per-ATS counts reveal which providers deliver usable India opportunities.
     source_stats: dict[str, dict[str, int]] = {}
 
@@ -67,11 +70,15 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         source = (job.ats or "unknown").lower()
         bucket = source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})
         bucket[reason] += 1
+        example = (
+            f"{job.company} | {job.title} | {job.location or 'location missing'} "
+            f"| posted={job.posted_at or 'date missing'}"
+        )
         if len(samples[reason]) < 5:
-            samples[reason].append(
-                f"{job.company} | {job.title} | {job.location or 'location missing'} "
-                f"| posted={job.posted_at or 'date missing'}"
-            )
+            samples[reason].append(example)
+        per_reason = source_samples.setdefault(source, {key: [] for key in stats})
+        if len(per_reason[reason]) < 3:
+            per_reason[reason].append(example)
 
     for j in jobs:
         source = (j.ats or "unknown").lower()
@@ -184,4 +191,8 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     for reason, examples in samples.items():
         if examples:
             print(f"  filter sample [{reason}]: " + " || ".join(examples))
+    for source, reasons in sorted(source_samples.items()):
+        for reason, examples in reasons.items():
+            if examples:
+                print(f"  source sample [{source}/{reason}]: " + " || ".join(examples))
     return kept
