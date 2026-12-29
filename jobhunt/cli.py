@@ -14,6 +14,7 @@ from pathlib import Path
 import yaml
 
 from . import digest as digest_mod
+from .apply import run_assisted_application
 from . import llm, mailer
 from .fetch import fetch_all
 from .smartrecruiters import fetch_smartrecruiters
@@ -241,6 +242,26 @@ def cmd_applied(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_apply(args) -> int:
+    cfg = _cfg(args.config)
+    store = Store(cfg.get("seen_file", "seen.json"))
+    row = store.data.get(args.job_id)
+    if row is None:
+        print(f"unknown job_id: {args.job_id}")
+        return 1
+    profile_path = Path(cfg.get("profile_file", "profile.json"))
+    if not profile_path.exists():
+        print(f"missing {profile_path}; create it from your resume first")
+        return 1
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    try:
+        run_assisted_application(row, profile, resume=args.resume)
+    except (RuntimeError, ValueError, FileNotFoundError) as exc:
+        print(f"application assistant: {exc}")
+        return 1
+    return 0
+
+
 def cmd_stats(args) -> int:
     cfg = _cfg(args.config)
     store = Store(cfg.get("seen_file", "seen.json"))
@@ -275,6 +296,11 @@ def main(argv=None) -> int:
     sa = sub.add_parser("applied", help="mark a job_id as applied")
     sa.add_argument("job_id")
     sa.set_defaults(func=cmd_applied)
+
+    sap = sub.add_parser("apply", help="open a tracked job and safely prefill its application")
+    sap.add_argument("job_id", help="job_id shown in the digest or tracker.csv")
+    sap.add_argument("--resume", help="local PDF/DOCX resume path to upload")
+    sap.set_defaults(func=cmd_apply)
 
     ss = sub.add_parser("stats", help="tracker summary + CSV export")
     ss.set_defaults(func=cmd_stats)
