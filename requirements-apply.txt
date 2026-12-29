@@ -1,1 +1,2 @@
-# Optional local browser automation; not installed in GitHub Actions.\nplaywright>=1.45\n
+# Optional local browser automation; not installed in GitHub Actions.
+playwright>=1.45
