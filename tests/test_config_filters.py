@@ -66,17 +66,20 @@ def test_config_keeps_only_configured_cities_or_remote():
     ]
 
 
-def test_only_paid_internships_in_ahmedabad_or_gandhinagar_pass():
+def test_paid_internships_in_all_target_cities_and_remote_india_pass():
     cfg = _filters()
     jobs = [
         _job("Java Developer Intern", "Ahmedabad, Gujarat", "Paid internship with stipend"),
         _job("Java Developer Intern", "Gandhinagar, Gujarat", "₹10,000 monthly stipend"),
         _job("Java Developer Intern", "Ahmedabad, Gujarat", "Unpaid internship"),
         _job("Java Developer Intern", "Mumbai, Maharashtra", "Paid internship with stipend"),
+        _job("Java Developer Intern", "Remote India", "Paid internship with stipend"),
+        _job("Java Developer Intern", "Remote - US", "Paid internship with stipend"),
     ]
     kept = prefilter(jobs, cfg)
     assert [job.location for job in kept] == [
-        "Ahmedabad, Gujarat", "Gandhinagar, Gujarat"
+        "Ahmedabad, Gujarat", "Gandhinagar, Gujarat",
+        "Mumbai, Maharashtra", "Remote India"
     ]
 
 
@@ -231,3 +234,21 @@ def test_filter_audit_records_rejection_reason_and_kept_jobs(tmp_path):
         ("passed", ""), ("rejected", "experience")
     ]
     assert rows[1]["title"] == "Junior Java Developer"
+
+
+def test_explicitly_unpaid_full_time_and_internship_roles_are_rejected():
+    cfg = _filters()
+    jobs = [
+        _job("Java Developer", "Ahmedabad", "This is an unpaid position."),
+        _job("Java Developer Intern", "Ahmedabad", "Unpaid internship opportunity."),
+        _job("Java Developer", "Ahmedabad", "Build paid Java backend services."),
+    ]
+    assert prefilter(jobs, cfg) == [jobs[-1]]
+
+
+def test_remote_india_paid_internships_are_discovered_in_source_config():
+    config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+    expected = {"Ahmedabad", "Gandhinagar", "Delhi", "Gurgaon", "Noida",
+                "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur"}
+    assert set(config["sources"]["youth4work"]["internship_cities"]) == expected
+    assert set(config["filters"]["internship_locations"]) >= {x.lower() for x in expected}
