@@ -24,8 +24,8 @@ def test_dry_run_does_not_consume_jobs(tmp_path):
     assert not store.unseen([job()])
 
 
-def test_cross_source_duplicates_collapse_but_anonymous_ones_do_not():
-    assert len(dedupe([job("a"), job("b", ats="u")])) == 1
+def test_distinct_requisition_urls_are_not_collapsed():
+    assert len(dedupe([job("a"), job("b", ats="u")])) == 2
     hidden = "Confidential client via JobsForce India"
     assert len(dedupe([job("a", hidden), job("b", hidden)])) == 2
 

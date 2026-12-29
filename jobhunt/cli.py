@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from pathlib import Path
 
 import yaml
@@ -95,16 +96,31 @@ def cmd_profile(args) -> int:
 
 
 def dedupe(jobs: list) -> list:
-    """Collapse the same opening published by more than one source."""
+    """Deduplicate listings by canonical application URL or source job ID."""
     unique = {}
     for j in jobs:
-        key = tuple(re.sub(r"\W+", "", (x or "").lower()) for x in (j.company, j.title, j.location))
-        # Anonymous listings cannot safely be merged.
-        if re.search(r"confidential|listing", j.company or "", re.I):
-            key = (j.job_id,)
+        raw_url = (j.url or "").strip()
+        if raw_url:
+            parts = urlsplit(raw_url)
+            query = sorted(
+                (k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+                if not (
+                    k.lower().startswith("utm_")
+                    or k.lower() in {"ref", "gh_src"}
+                )
+            )
+            canonical = urlunsplit((
+                parts.scheme.lower(),
+                parts.netloc.lower(),
+                parts.path.rstrip("/"),
+                urlencode(query),
+                "",
+            ))
+            key = ("url", canonical)
+        else:
+            key = ("job_id", j.job_id)
         unique.setdefault(key, j)
     return list(unique.values())
-
 
 def _record(store: Store, jobs: list, emailed: bool) -> None:
     for j in jobs:
