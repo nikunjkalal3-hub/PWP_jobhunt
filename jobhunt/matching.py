@@ -2,7 +2,7 @@
 
 This module is deliberately independent of network and LLM providers. It scores
 role relevance, candidate skill overlap, backend work, experience suitability,
-location, and evidence from projects/education. It never treats a keyword hit
+location, and evidence from candidate projects. It never treats a keyword hit
 as proof that a candidate meets a mandatory requirement.
 """
 from __future__ import annotations
@@ -96,8 +96,8 @@ def _experience_requirement(text: str) -> tuple[float, list[str], bool]:
             r"no prior experience|zero experience|0\s*years?)\b",
             text, re.I
         )
-        return (20.0 if early else 16.0), (
-            [] if early else ["Experience level is not stated clearly"]
+        return (20.0 if early else 8.0), (
+            [] if early else ["Experience eligibility is unknown; verify the full job description before applying"]
         ), False
 
     # Explicit zero years is acceptable; positive requirements were rejected above.
@@ -174,6 +174,23 @@ def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dic
         location_score = 4.0
         flags.append("Location is not specified")
 
+    # Eligibility is separate from skill fit. Unknown experience cannot receive a
+    # strong recommendation. Explicit degree restrictions trigger manual review
+    # only and never change the skill-fit score or automatically reject BCA.
+    experience_known = experience_score == 20.0
+    degree_restriction = _contains(
+        r"\b(?:b\.?\s?tech|b\.?\s?e\.?|bachelor(?:'s)?|b\.?\s?sc|m\.?\s?tech)\b"
+        r".{0,80}\b(?:only|required|mandatory|must have)\b|"
+        r"\b(?:only|required|mandatory|must have)\b.{0,80}"
+        r"\b(?:b\.?\s?tech|b\.?\s?e\.?|bachelor(?:'s)?|b\.?\s?sc|m\.?\s?tech)\b",
+        text,
+    )
+    eligibility_status = "ineligible" if hard_reject else (
+        "needs_review" if (not experience_known or degree_restriction) else "eligible"
+    )
+    if degree_restriction:
+        flags.append("Explicit degree restriction found; confirm whether equivalent BCA qualifications are accepted (not scored)")
+
     # 5 points: evidence from the candidate's actual projects only.
     # Formal degree/education is deliberately excluded from relevance scoring.
     project_evidence = " ".join(
@@ -203,6 +220,9 @@ def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dic
         "backend_signals": backend_hits,
         "warnings": list(dict.fromkeys(flags)),
         "hard_disqualifier": hard_reject,
+        "experience_status": "ineligible" if hard_reject else ("verified_fresher" if experience_known else "unknown"),
+        "degree_restriction_review": degree_restriction,
+        "eligibility_status": eligibility_status,
     }
     job.match_score = total
     job.match_breakdown = breakdown
