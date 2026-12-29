@@ -174,13 +174,15 @@ def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dic
         location_score = 4.0
         flags.append("Location is not specified")
 
-    # 5 points: evidence from the candidate's real projects/education.
-    evidence = " ".join(str(x) for x in (profile.get("notable_projects") or []))
-    evidence += " " + str(profile.get("education") or "")
+    # 5 points: evidence from the candidate's actual projects only.
+    # Formal degree/education is deliberately excluded from relevance scoring.
+    project_evidence = " ".join(
+        str(x) for x in (profile.get("notable_projects") or [])
+    )
     evidence_score = 5.0 * sum(
         1 for pattern in (r"\bjava\b", r"\bspring\s*boot\b", r"\bbackend\b",
                           r"\brest\s*apis?\b", r"\bsql\b")
-        if _contains(pattern, evidence) and _contains(pattern, text)
+        if _contains(pattern, project_evidence) and _contains(pattern, text)
     ) / 5.0
 
     total = round(role + skills_score + backend_score + experience_score
@@ -194,7 +196,7 @@ def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dic
         "backend_responsibilities": round(backend_score, 1),
         "fresher_suitability": round(experience_score, 1),
         "location": round(location_score, 1),
-        "project_education": round(evidence_score, 1),
+        "project_evidence": round(evidence_score, 1),
         "total": total,
         "matched_skills": matched,
         "missing_candidate_skills": missing,
