@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import csv
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 from .fetch import Job
@@ -61,8 +63,22 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     samples = {key: [] for key in stats}
     # Per-ATS counts reveal which providers deliver usable India opportunities.
     source_stats: dict[str, dict[str, int]] = {}
+    audit_rows: list[dict[str, str]] = []
 
     def reject(reason: str, job: Job) -> None:
+        evidence = f"{job.title or ''}\n{job.description or ''}"
+        if EARLY_CAREER_RE.search(evidence) or (
+            re.search(r"\b(java|spring\s*boot)\b", evidence, re.I)
+            and re.search(r"\b(backend|back[- ]end|rest\s*apis?|microservices?|server[- ]side)\b", evidence, re.I)
+        ):
+            audit_rows.append({
+                "decision": "rejected", "reason": reason,
+                "job_id": job.job_id, "source": job.ats or "",
+                "company": job.company or "", "title": job.title or "",
+                "location": job.location or "", "posted_at": job.posted_at or "",
+                "url": job.url or "",
+                "description_excerpt": (job.description or "").replace("\r", " ").replace("\n", " ")[:700],
+            })
         stats[reason] += 1
         source = (job.ats or "unknown").lower()
         bucket = source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})
@@ -160,6 +176,29 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
         kept.append(j)
         source_stats[source]["passed"] += 1
+        if EARLY_CAREER_RE.search(f"{title}\n{description}") or (
+            java_signal and (backend_title or backend_work)
+        ):
+            audit_rows.append({
+                "decision": "passed", "reason": "",
+                "job_id": j.job_id, "source": j.ats or "",
+                "company": j.company or "", "title": j.title or "",
+                "location": j.location or "", "posted_at": j.posted_at or "",
+                "url": j.url or "",
+                "description_excerpt": (j.description or "").replace("\r", " ").replace("\n", " ")[:700],
+            })
+
+    audit_path = cfg.get("audit_file")
+    if audit_path:
+        path = Path(audit_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fields = ["decision", "reason", "job_id", "source", "company", "title",
+                  "location", "posted_at", "url", "description_excerpt"]
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(audit_rows)
+        print(f"  filter audit: {len(audit_rows)} plausible postings -> {path}")
 
     print(
         f"  prefilter: {len(jobs)} -> {len(kept)} "
