@@ -30,7 +30,7 @@ def test_config_keeps_target_java_and_software_roles():
         "Software Development Engineer", "Software Development Engineer I",
         "Backend/API Engineer",
     ]
-    kept = prefilter([_job(title) for title in titles], cfg)
+    kept = prefilter([_job(title, description="Java Spring Boot REST APIs and backend services") for title in titles], cfg)
     assert [job.title for job in kept] == titles
 
 
@@ -140,3 +140,39 @@ def test_digest_separates_fresh_and_recent_sections():
     assert "Recent opportunities" in document
     assert "Posted in last 24 hours" in document
     assert "Posted 2–7 days ago" in document
+
+
+
+def test_positive_experience_requirements_are_rejected_even_when_preferred():
+    cfg = _filters()
+    jobs = [
+        _job("Java Developer", description="Requires 2 years of Java experience."),
+        _job("Java Developer", description="Experience: 1 year preferred."),
+        _job("Java Developer", description="0-1 years of experience accepted."),
+        _job("Java Developer", description="Minimum 3 years of professional experience."),
+        _job("Java Developer", description="Freshers welcome; 0 years of experience."),
+        _job("Java Developer", description="Build Java Spring Boot REST APIs."),
+    ]
+    kept = prefilter(jobs, cfg)
+    assert kept == jobs[-2:]
+
+
+def test_generic_cloud_and_non_java_full_stack_roles_are_rejected():
+    cfg = _filters()
+    jobs = [
+        _job("Cloud Software Engineer", description="SQL, cloud operations and monitoring."),
+        _job("Full Stack Developer", description="React, Node.js, JavaScript and MongoDB."),
+        _job("Associate Technical Services Engineer, Cloud",
+             description="Java and SQL troubleshooting for cloud customers."),
+        _job("Associate SDE", description="Build Java services and REST APIs."),
+        _job("Software Engineer", description="Develop Spring Boot microservices and REST APIs."),
+        _job("Java Developer", description="Maintain Java applications."),
+    ]
+    kept = prefilter(jobs, cfg)
+    assert kept == jobs[-3:]
+
+
+def test_prior_experience_required_without_year_count_is_rejected():
+    cfg = _filters()
+    job = _job("Java Developer", description="Prior professional experience is required.")
+    assert prefilter([job], cfg) == []
