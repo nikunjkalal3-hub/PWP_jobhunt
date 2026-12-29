@@ -178,7 +178,7 @@ pip install -r requirements-apply.txt
 python -m playwright install chromium
 ```
 
-After a job appears in your tracker/digest, run:
+First download and extract the latest **daily job digest** artifact from GitHub Actions; it contains `out/tracker.csv`. Keep that file at `out/tracker.csv` in your local clone. Create your local `profile.json` from your resume, then run:
 
 ```bash
 python -m jobhunt apply "greenhouse:company:job-id" --resume "C:/path/to/resume.pdf"
