@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from .fetch import Job
+from .experience import experience_year_mentions, has_positive_experience_requirement
 
 SKILL_PATTERNS = {
     "java": (r"\bjava\b", 5.0),
@@ -76,43 +77,39 @@ def _candidate_skills(profile: dict[str, Any]) -> list[str]:
 
 
 def _experience_requirement(text: str) -> tuple[float, list[str], bool]:
-    """Return suitability points out of 20, warnings, and hard disqualifier."""
-    warnings: list[str] = []
-    years = []
-    for match in EXP_RANGE.finditer(text):
-        years.append((float(match.group("min")), float(match.group("max"))))
-    for match in EXP_MIN.finditer(text):
-        years.append((float(match.group(1)), float(match.group(1))))
-    if not years:
-        for match in EXP_ANY.finditer(text):
-            years.append((float(match.group(1)), float(match.group(1))))
-    if not years:
-        for match in EXP_MENTION.finditer(text):
-            value = match.group(1) or match.group(2)
-            if value is not None:
-                years.append((float(value), float(value)))
+    """Return suitability points out of 20, warnings, and hard disqualifier.
 
+    This profile is a zero-professional-experience fresher, so any explicit
+    positive years requirement is a hard exclusion, whether mandatory or
+    preferred. Listings with no stated experience remain eligible for review.
+    """
     if SENIOR_TITLE.search(text[:180]):
         return 0.0, ["Senior/lead-level role is not suitable for a fresher"], True
 
+    years = experience_year_mentions(text)
+    if has_positive_experience_requirement(text):
+        highest = max(years) if years else None
+        if highest is not None:
+            message = (
+                f"Listing requires or mentions {highest:g}+ years of experience; "
+                "zero-experience fresher filter"
+            )
+        else:
+            message = "Prior professional experience is required; candidate is a fresher"
+        return 0.0, [message], True
+
     if not years:
-        early = re.search(r"\b(fresher|new[- ]grad|graduate|entry[- ]level|trainee|junior|0\s*[-–]?\s*1\s*years?)\b", text, re.I)
-        return (20.0 if early else 16.0), ([] if early else ["Experience level is not stated clearly"]), False
+        early = re.search(
+            r"\b(fresher|new[- ]grad|graduate|entry[- ]level|trainee|junior|"
+            r"no prior experience|zero experience|0\s*years?)\b",
+            text, re.I
+        )
+        return (20.0 if early else 16.0), (
+            [] if early else ["Experience level is not stated clearly"]
+        ), False
 
-    minimum = max(low for low, _ in years)
-    if minimum <= 1:
-        return 20.0, [], False
-
-    mandatory = bool(MANDATORY.search(text))
-    if minimum >= 3 and mandatory:
-        warnings.append(f"Mandatory minimum experience appears to be {minimum:g}+ years")
-        return 0.0, warnings, True
-    if minimum >= 2 and mandatory:
-        warnings.append(f"Role may require {minimum:g}+ years; confirm fresher eligibility")
-        return 7.0, warnings, False
-    warnings.append(f"Listing mentions {minimum:g}+ years, but it is not clearly mandatory")
-    return 12.0, warnings, False
-
+    # Explicit zero years is acceptable; positive requirements were rejected above.
+    return 20.0, [], False
 
 def score_job(job: Job, profile: dict[str, Any], cfg: dict | None = None) -> dict[str, Any]:
     """Score one posting from 0-100 and attach an explainable breakdown."""
