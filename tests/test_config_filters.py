@@ -120,10 +120,12 @@ def test_discovery_queries_cover_java_and_broader_entry_level_titles():
     config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
     for source in ("youth4work", "jobsforceindia"):
         queries = {q.lower() for q in config["sources"][source]["queries"]}
-        assert {"java", "spring boot", "java developer", "java backend developer",
-                "java software engineer", "backend developer", "software developer",
-                "associate software engineer", "graduate engineer trainee",
-                "programmer analyst"} <= queries
+        assert queries == {
+            "java", "spring boot", "backend developer", "software developer",
+            "associate software engineer", "graduate engineer trainee",
+            "programmer analyst",
+        }
+        assert len(config["sources"][source]["queries"]) == len(queries)
 
 
 def test_generic_graduate_title_requires_technical_description():
