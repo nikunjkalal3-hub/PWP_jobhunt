@@ -84,6 +84,8 @@ filters:
     - visakhapatnam
 
   allow_remote: true
+  require_java_backend_relevance: true
+  zero_experience_only: true
   # Keep a strict 24h primary tier, with a separately labelled 7-day fallback.
   primary_age_days: 1
   max_age_days: 7
