@@ -234,7 +234,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             writer = csv.DictWriter(handle, fieldnames=fields)
             writer.writeheader()
             writer.writerows(audit_rows)
-        print(f"  filter audit: {len(audit_rows)} plausible postings -> {path}")
+        print(f"  filter audit: {len(audit_rows)} postings -> {path}")
 
     print(
         f"  prefilter: {len(jobs)} -> {len(kept)} "
