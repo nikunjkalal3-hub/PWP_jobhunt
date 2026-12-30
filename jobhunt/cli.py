@@ -262,6 +262,7 @@ def cmd_run(args) -> int:
     # Score the complete filtered sample before deduplication so every daily
     # run validates ranking against live postings, including already-seen ones.
     jobs = match_jobs(jobs, profile, filters)
+    filtered_jobs = list(jobs)
     print("  deterministic matcher: ranked filtered live postings by role, skills, backend work, experience, location and project evidence")
     for job in jobs[:10]:
         details = job.match_breakdown
@@ -273,6 +274,72 @@ def cmd_run(args) -> int:
     jobs = store.unseen(everything)
     new_ids = {j.job_id for j in jobs}
     seen_before = [j for j in everything if j.job_id not in new_ids]
+
+    # Full-funnel audit: one row per fetched posting, including early rejects.
+    audit_path = Path(filters.get("audit_file", "out/filter_audit.csv"))
+    pipeline_path = Path(cfg.get("pipeline_audit_file", "out/pipeline_audit.csv"))
+    try:
+        with audit_path.open(encoding="utf-8", newline="") as handle:
+            audit_rows = list(csv.DictReader(handle))
+    except FileNotFoundError:
+        audit_rows = []
+    filtered_by_id = {j.job_id: j for j in filtered_jobs}
+    unique_ids = {j.job_id for j in everything}
+    seen_ids = {j.job_id for j in seen_before}
+    for row in audit_rows:
+        job = filtered_by_id.get(row.get("job_id", ""))
+        row["match_score"] = ""
+        row["eligibility_status"] = ""
+        row["experience_status"] = ""
+        row["hard_disqualifier"] = ""
+        row["matched_skills"] = ""
+        row["pipeline_status"] = row.get("decision", "rejected")
+        if job is not None:
+            breakdown = job.match_breakdown or {}
+            row["match_score"] = breakdown.get("total", "")
+            row["eligibility_status"] = breakdown.get("eligibility_status", "")
+            row["experience_status"] = breakdown.get("experience_status", "")
+            row["hard_disqualifier"] = breakdown.get("hard_disqualifier", False)
+            row["matched_skills"] = "; ".join(breakdown.get("matched_skills", []))
+            if job.job_id not in unique_ids:
+                row["pipeline_status"] = "duplicate"
+            elif job.job_id in seen_ids:
+                row["pipeline_status"] = "already_seen"
+            elif breakdown.get("eligibility_status") == "eligible":
+                row["pipeline_status"] = "eligible"
+            elif breakdown.get("hard_disqualifier"):
+                row["pipeline_status"] = "ineligible"
+            else:
+                row["pipeline_status"] = "manual_review"
+        row["review_reasons"] = "; ".join(
+            (job.match_breakdown or {}).get("warnings", []) if job else []
+        )
+    pipeline_path.parent.mkdir(parents=True, exist_ok=True)
+    audit_fields = list(dict.fromkeys(
+        [key for row in audit_rows for key in row]
+        + ["match_score", "eligibility_status", "experience_status", "hard_disqualifier",
+           "matched_skills", "pipeline_status", "review_reasons"]
+    ))
+    with pipeline_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=audit_fields)
+        writer.writeheader()
+        writer.writerows(audit_rows)
+    duplicate_count = len(filtered_jobs) - len(everything)
+    eligibility_counts = {
+        status: sum(1 for j in filtered_jobs
+                    if (j.match_breakdown or {}).get("eligibility_status") == status)
+        for status in ("eligible", "needs_review", "ineligible")
+    }
+    print(
+        f"  eligibility breakdown: eligible={eligibility_counts['eligible']}, "
+        f"manual_review={eligibility_counts['needs_review']}, "
+        f"ineligible={eligibility_counts['ineligible']}"
+    )
+    print(
+        f"  full funnel: fetched={scanned}, prefilter_passed={len(filtered_jobs)}, "
+        f"duplicates={duplicate_count}, previously_seen={len(seen_before)}, "
+        f"new={len(jobs)}; audit={pipeline_path}"
+    )
     print(f"  not yet emailed: {len(jobs)}")
     candidates = len(jobs)
     # Uncertain listings never compete with eligible ones for a score cut-off.

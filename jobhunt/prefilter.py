@@ -81,23 +81,14 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     audit_rows: list[dict[str, str]] = []
 
     def reject(reason: str, job: Job) -> None:
-        evidence = f"{job.title or ''}\n{job.description or ''}"
-        # Early-career keywords in long ATS descriptions often come from
-        # generic company boilerplate ("our associates", "graduate program").
-        # Require the signal in the actual title; technical evidence may still
-        # qualify a posting independently for audit.
-        if EARLY_CAREER_RE.search(job.title or "") or (
-            re.search(r"\b(java|spring\s*boot)\b", evidence, re.I)
-            and re.search(r"\b(backend|back[- ]end|rest\s*apis?|microservices?|server[- ]side)\b", evidence, re.I)
-        ):
-            audit_rows.append({
-                "decision": "rejected", "reason": reason,
-                "job_id": job.job_id, "source": job.ats or "",
-                "company": job.company or "", "title": job.title or "",
-                "location": job.location or "", "posted_at": job.posted_at or "",
-                "url": job.url or "",
-                "description_excerpt": (job.description or "").replace("\r", " ").replace("\n", " ")[:700],
-            })
+        audit_rows.append({
+            "decision": "rejected", "stage": reason, "reason": reason,
+            "job_id": job.job_id, "source": job.ats or "",
+            "company": job.company or "", "title": job.title or "",
+            "location": job.location or "", "posted_at": job.posted_at or "",
+            "url": job.url or "",
+            "description_excerpt": (job.description or "").replace("\r", " ").replace("\n", " ")[:700],
+        })
         stats[reason] += 1
         source = (job.ats or "unknown").lower()
         bucket = source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})
@@ -224,6 +215,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         ):
             audit_rows.append({
                 "decision": "review" if j.review_flags else "passed",
+                "stage": "prefilter",
                 "reason": "; ".join(j.review_flags),
                 "job_id": j.job_id, "source": j.ats or "",
                 "company": j.company or "", "title": j.title or "",
@@ -236,13 +228,13 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     if audit_path:
         path = Path(audit_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        fields = ["decision", "reason", "job_id", "source", "company", "title",
+        fields = ["decision", "stage", "reason", "job_id", "source", "company", "title",
                   "location", "posted_at", "url", "description_excerpt"]
         with path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=fields)
             writer.writeheader()
             writer.writerows(audit_rows)
-        print(f"  filter audit: {len(audit_rows)} plausible postings -> {path}")
+        print(f"  filter audit: {len(audit_rows)} postings -> {path}")
 
     print(
         f"  prefilter: {len(jobs)} -> {len(kept)} "

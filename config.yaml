@@ -87,6 +87,7 @@ filters:
   review_age_days: 30
   require_posted_date: true
   audit_file: out/filter_audit.csv
+pipeline_audit_file: out/pipeline_audit.csv
 
 screen_batch_size: 8
 screen_jd_chars: 1800
