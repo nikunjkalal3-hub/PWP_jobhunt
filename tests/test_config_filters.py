@@ -155,6 +155,10 @@ def test_freshness_gate_keeps_older_roles_for_manual_review_only():
     assert recent.freshness_bucket == "last_7_days"
     assert stale.freshness_bucket == "stale_review"
     assert any("verify the vacancy is still open" in flag for flag in stale.review_flags)
+    from jobhunt.matching import score_job
+    score_job(stale, {"core_skills": ["Java", "Spring Boot", "REST APIs"]})
+    assert stale.match_breakdown["eligibility_status"] == "needs_review"
+    assert not stale.match_breakdown["hard_disqualifier"]
     assert too_old not in kept
 
 
