@@ -83,6 +83,8 @@ filters:
   require_java_backend_relevance: true
   primary_age_days: 1
   max_age_days: 7
+  # Older relevant roles are never auto-recommended; retain up to 30 days for manual availability checks.
+  review_age_days: 30
   require_posted_date: true
   audit_file: out/filter_audit.csv
 

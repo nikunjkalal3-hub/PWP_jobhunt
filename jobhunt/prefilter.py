@@ -195,13 +195,24 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             if posted is None:
                 review.append("Publication date unknown")
             if posted and posted < cutoff:
-                reject("age", j)
-                continue
-            j.freshness_bucket = (
-                "last_24_hours"
-                if posted and primary_cutoff and posted >= primary_cutoff
-                else "last_7_days" if posted else "date_unknown"
-            )
+                review_age_days = float(cfg.get("review_age_days", 0) or 0)
+                review_cutoff = now - timedelta(days=review_age_days) if review_age_days else None
+                if review_cutoff and posted >= review_cutoff:
+                    # Keep older plausible roles visible, but force manual review.
+                    # They can never enter the eligible digest shortlist.
+                    review.append(
+                        f"Older than {max_age:g}-day freshness window; verify the vacancy is still open"
+                    )
+                    j.freshness_bucket = "stale_review"
+                else:
+                    reject("age", j)
+                    continue
+            else:
+                j.freshness_bucket = (
+                    "last_24_hours"
+                    if posted and primary_cutoff and posted >= primary_cutoff
+                    else "last_7_days" if posted else "date_unknown"
+                )
         else:
             j.freshness_bucket = "last_24_hours"
 
@@ -212,7 +223,8 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             java_signal and (backend_title or backend_work)
         ):
             audit_rows.append({
-                "decision": "passed", "reason": "",
+                "decision": "review" if j.review_flags else "passed",
+                "reason": "; ".join(j.review_flags),
                 "job_id": j.job_id, "source": j.ats or "",
                 "company": j.company or "", "title": j.title or "",
                 "location": j.location or "", "posted_at": j.posted_at or "",
