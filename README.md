@@ -223,6 +223,12 @@ Optional repository **variables**: `LLM_PROVIDER`, `SCREEN_PROVIDER`,
 Trigger it by hand first — Actions → *daily job digest* → *Run workflow*, with
 `dry_run` ticked to build the digest artifact without emailing.
 
+To verify Gmail delivery independently of job matches, run the workflow manually
+with **`smtp_test` checked**. This sends one standalone test email using
+`SMTP_USER`, `SMTP_PASS` and `MAIL_TO`, and skips profile loading and job
+search. Leave `smtp_test` unchecked for normal digest runs. The CLI equivalent
+is `python -m jobhunt email-test`.
+
 Gmail needs an [App Password](https://myaccount.google.com/apppasswords); your
 normal password stops working once 2FA is on.
 
