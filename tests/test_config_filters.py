@@ -138,19 +138,24 @@ def test_generic_graduate_title_requires_technical_description():
     assert prefilter([technical, unrelated], cfg) == [technical]
 
 
-def test_seven_day_fallback_labels_24h_and_older_recent_roles():
+def test_freshness_gate_keeps_older_roles_for_manual_review_only():
     from datetime import timedelta
 
-    cfg = dict(_filters(), primary_age_days=1, max_age_days=7)
+    cfg = dict(_filters(), primary_age_days=1, max_age_days=7, review_age_days=30)
     now = datetime.now(timezone.utc)
     fresh = _job("Java Developer", posted_at=(now - timedelta(hours=8)).isoformat())
     recent = _job("Java Developer", posted_at=(now - timedelta(days=3)).isoformat())
-    stale = _job("Java Developer", posted_at=(now - timedelta(days=8)).isoformat())
+    stale = _job("Java Developer", description="Java Spring Boot backend REST APIs",
+                 posted_at=(now - timedelta(days=8)).isoformat())
+    too_old = _job("Java Developer", posted_at=(now - timedelta(days=31)).isoformat())
 
-    kept = prefilter([fresh, recent, stale], cfg)
-    assert kept == [fresh, recent]
+    kept = prefilter([fresh, recent, stale, too_old], cfg)
+    assert kept == [fresh, recent, stale]
     assert fresh.freshness_bucket == "last_24_hours"
     assert recent.freshness_bucket == "last_7_days"
+    assert stale.freshness_bucket == "stale_review"
+    assert any("verify the vacancy is still open" in flag for flag in stale.review_flags)
+    assert too_old not in kept
 
 
 def test_digest_separates_fresh_and_recent_sections():
