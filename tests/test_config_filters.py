@@ -246,7 +246,7 @@ def test_filter_audit_records_rejection_reason_and_kept_jobs(tmp_path):
     with (tmp_path / "audit.csv").open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     decisions = {(row["title"], row["decision"], row["stage"]) for row in rows}
-    assert ("Java Backend Developer", "passed", "prefilter") in decisions
+    assert ("Java Backend Developer", "review", "prefilter") in decisions
     assert ("Junior Java Developer", "rejected", "experience") in decisions
     assert ("Account Executive", "rejected", "title") in decisions
     assert len(rows) == 4
