@@ -1,5 +1,7 @@
 """Delivery, dedupe, source health and workflow behaviour."""
-import csv\nfrom io import StringIO\nfrom pathlib import Path
+import csv
+from io import StringIO
+from pathlib import Path
 
 from jobhunt import fetch
 from jobhunt.cli import dedupe, main
