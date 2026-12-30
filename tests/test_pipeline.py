@@ -103,3 +103,35 @@ def test_workflow_has_standalone_smtp_test_mode():
     assert 'python -m jobhunt email-test' in text
     assert "github.event_name == 'workflow_dispatch' && inputs.smtp_test" in text
     assert 'if: ${{ !inputs.smtp_test }}' in text
+
+
+
+def test_verify_sources_can_probe_only_candidate_boards(monkeypatch, capsys):
+    from jobhunt import cli
+
+    calls = []
+
+    def fake_cfg(path):
+        if str(path) == "config.yaml":
+            return {"companies_file": "companies.yaml",
+                    "filters": {"locations": ["pune"]}}
+        return {
+            "companies": [{"ats": "greenhouse", "slug": "active", "name": "Active"}],
+            "candidate_companies": [
+                {"ats": "lever", "slug": "candidate", "name": "Candidate"}
+            ],
+        }
+
+    def fake_fetch(ats, slug, name=None):
+        calls.append(slug)
+        return []
+
+    monkeypatch.setattr(cli, "_cfg", fake_cfg)
+    monkeypatch.setattr(cli, "fetch_board", fake_fetch)
+    monkeypatch.setattr(cli, "prefilter", lambda jobs, cfg: [])
+
+    assert main(["verify-sources", "--candidates-only"]) == 0
+    assert calls == ["candidate"]
+    output = capsys.readouterr().out
+    assert "lever/candidate" in output
+    assert "greenhouse/active" not in output
