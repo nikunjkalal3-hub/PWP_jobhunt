@@ -207,7 +207,7 @@ def cmd_verify_sources(args) -> int:
 
         samples = {name: "" for name in sample_keys}
         for line in output.splitlines():
-            match = re.search(r"filter sample \[([^]]+)\\]: (.*)", line)
+            match = re.search(r"filter sample \[([^]]+)\]: (.*)", line)
             if match and match.group(1) in samples:
                 samples[match.group(1)] = match.group(2)
 
