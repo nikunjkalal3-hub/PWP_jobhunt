@@ -15,6 +15,10 @@ on:
         description: "Skip the email, just build the digest artifact"
         type: boolean
         default: true
+      smtp_test:
+        description: "Send a standalone SMTP test email (skips job search)"
+        type: boolean
+        default: false
 
 # Two runs sharing one dedupe store would race. Queue them instead.
 concurrency:
@@ -54,7 +58,18 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Send standalone SMTP test
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.smtp_test }}
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python -m jobhunt email-test
+
       - name: Write profile.json
+        if: ${{ !inputs.smtp_test }}
         # profile.json is gitignored (it is derived from your resume), so CI
         # gets it from a secret. Create it locally with
         #   python -m jobhunt profile --resume resume.pdf
@@ -70,6 +85,7 @@ jobs:
           python -c "import json;json.load(open('profile.json'));print('profile.json parsed OK')"
 
       - name: Run the pipeline
+        if: ${{ !inputs.smtp_test }}
         env:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
           SCREEN_PROVIDER: ${{ vars.SCREEN_PROVIDER }}

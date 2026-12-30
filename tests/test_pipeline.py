@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from jobhunt import fetch
-from jobhunt.cli import dedupe
+from jobhunt.cli import dedupe, main
 from jobhunt.digest import build
 from jobhunt.experience import assess_experience
 from jobhunt.fetch import Job, parse_ashby, parse_lever
@@ -77,3 +77,29 @@ def test_fresher_wording():
 def test_scheduled_workflow_sends_email():
     text = Path(".github/workflows/daily.yml").read_text()
     assert '"${{ github.event_name }}" = "schedule"' in text
+
+
+
+def test_email_test_command_sends_one_test_message(monkeypatch):
+    sent = []
+    monkeypatch.setattr("jobhunt.cli.mailer.send",
+                        lambda subject, body: sent.append((subject, body)))
+    assert main(["email-test"]) == 0
+    assert len(sent) == 1
+    assert sent[0][0] == "PWP_jobhunt SMTP test"
+    assert "SMTP test successful" in sent[0][1]
+
+
+def test_email_test_command_reports_smtp_failure(monkeypatch):
+    def fail(*args):
+        raise OSError("connection refused")
+    monkeypatch.setattr("jobhunt.cli.mailer.send", fail)
+    assert main(["email-test"]) == 1
+
+
+def test_workflow_has_standalone_smtp_test_mode():
+    text = Path(".github/workflows/daily.yml").read_text()
+    assert 'smtp_test:' in text
+    assert 'python -m jobhunt email-test' in text
+    assert "github.event_name == 'workflow_dispatch' && inputs.smtp_test" in text
+    assert 'if: ${{ !inputs.smtp_test }}' in text
