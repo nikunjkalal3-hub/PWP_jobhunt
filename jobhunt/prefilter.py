@@ -81,23 +81,14 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     audit_rows: list[dict[str, str]] = []
 
     def reject(reason: str, job: Job) -> None:
-        evidence = f"{job.title or ''}\n{job.description or ''}"
-        # Early-career keywords in long ATS descriptions often come from
-        # generic company boilerplate ("our associates", "graduate program").
-        # Require the signal in the actual title; technical evidence may still
-        # qualify a posting independently for audit.
-        if EARLY_CAREER_RE.search(job.title or "") or (
-            re.search(r"\b(java|spring\s*boot)\b", evidence, re.I)
-            and re.search(r"\b(backend|back[- ]end|rest\s*apis?|microservices?|server[- ]side)\b", evidence, re.I)
-        ):
-            audit_rows.append({
-                "decision": "rejected", "reason": reason,
-                "job_id": job.job_id, "source": job.ats or "",
-                "company": job.company or "", "title": job.title or "",
-                "location": job.location or "", "posted_at": job.posted_at or "",
-                "url": job.url or "",
-                "description_excerpt": (job.description or "").replace("\r", " ").replace("\n", " ")[:700],
-            })
+        audit_rows.append({
+            "decision": "rejected", "stage": reason, "reason": reason,
+            "job_id": job.job_id, "source": job.ats or "",
+            "company": job.company or "", "title": job.title or "",
+            "location": job.location or "", "posted_at": job.posted_at or "",
+            "url": job.url or "",
+            "description_excerpt": (job.description or "").replace("\r", " ").replace("\n", " ")[:700],
+        })
         stats[reason] += 1
         source = (job.ats or "unknown").lower()
         bucket = source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})
