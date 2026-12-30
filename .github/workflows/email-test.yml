@@ -1,0 +1,60 @@
+name: SMTP email test
+
+# Manual only: this sends one test message and never runs the job-search pipeline.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smtp-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate SMTP credentials
+        shell: bash
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: |
+          if [ -z "${SMTP_USER:-}" ]; then
+            echo "::error::SMTP_USER secret is missing"
+            exit 1
+          fi
+          if [ -z "${SMTP_PASS:-}" ]; then
+            echo "::error::SMTP_PASS secret is missing"
+            exit 1
+          fi
+
+      - name: Send one test email
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          from jobhunt.mailer import send
+
+          timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          send(
+              subject=f"PWP JobHunt SMTP test — {timestamp}",
+              html_body=(
+                  "<html><body>"
+                  "<h2>PWP JobHunt SMTP test</h2>"
+                  "<p>Your SMTP configuration accepted this test message.</p>"
+                  f"<p>Sent at {timestamp}.</p>"
+                  "</body></html>"
+              ),
+          )
+          print("SMTP smoke test completed.")
+          PY

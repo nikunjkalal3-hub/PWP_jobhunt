@@ -226,6 +226,13 @@ Trigger it by hand first — Actions → *daily job digest* → *Run workflow*, 
 Gmail needs an [App Password](https://myaccount.google.com/apppasswords); your
 normal password stops working once 2FA is on.
 
+To verify SMTP **without running the job search**, open Actions → **SMTP email test**
+→ **Run workflow**. This separate manual workflow sends exactly one test message
+to `MAIL_TO` (or `SMTP_USER` when `MAIL_TO` is blank). It needs only `SMTP_USER`
+and `SMTP_PASS`; it does not need `PROFILE_JSON`, an LLM key, or any matching jobs,
+and it does not modify the job deduplication store. A successful run means the SMTP
+server accepted the message; check your inbox and Spam folder for final delivery.
+
 ---
 
 ## Layout
