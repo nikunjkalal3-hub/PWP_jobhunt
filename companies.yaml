@@ -1,7 +1,9 @@
-# Public ATS boards to poll. Prefer companies with meaningful India engineering teams.
+# India-first public ATS boards. The active list prioritises Indian-founded
+# companies and India-headquartered employers. Foreign-only global boards are
+# intentionally excluded; only India-specific openings are searched.
 #
-#   ats:   greenhouse | lever | ashby
-#   slug:  the company's public board identifier
+#   ats: greenhouse | lever | ashby
+#   slug: public board identifier
 #
 # Public endpoints:
 #   Greenhouse: https://boards-api.greenhouse.io/v1/boards/<slug>/jobs?content=true
@@ -9,88 +11,29 @@
 #   Ashby:      https://api.ashbyhq.com/posting-api/job-board/<slug>?includeCompensation=true
 #
 # A dead or migrated slug is non-fatal; fetch_board logs the HTTP status.
-# Review per-board counts after each run and remove boards that stay empty.
+# Review per-board counts after each run. A board is not evidence of a fresher
+# vacancy until its individual job descriptions pass the normal eligibility gate.
 
 companies:
-  # Existing global tech employers
-  - {ats: greenhouse, slug: stripe,      name: Stripe}
-  - {ats: greenhouse, slug: databricks,  name: Databricks}
-  - {ats: greenhouse, slug: cloudflare,  name: Cloudflare}
-  - {ats: greenhouse, slug: figma,       name: Figma}
-  - {ats: greenhouse, slug: dropbox,     name: Dropbox}
-  - {ats: greenhouse, slug: coinbase,    name: Coinbase}
-  - {ats: greenhouse, slug: reddit,      name: Reddit}
+  # Indian-founded / India-headquartered product and fintech companies
   - {ats: greenhouse, slug: razorpaysoftwareprivatelimited, name: Razorpay}
-
-  # India-founded / India engineering employers
   - {ats: lever,      slug: freshworks,  name: Freshworks}
   - {ats: ashby,      slug: sarvam,      name: Sarvam AI}
-
-  # Other global boards
-  - {ats: ashby,      slug: openai,      name: OpenAI}
-  - {ats: ashby,      slug: ramp,        name: Ramp}
-  - {ats: ashby,      slug: linear,      name: Linear}
-  - {ats: ashby,      slug: vanta,       name: Vanta}
-
-  # Verified India-facing Lever boards
-  - {ats: lever,      slug: drivetrain, name: Drivetrain}
-  - {ats: lever,      slug: neuron7,    name: Neuron7}
-  - {ats: lever,      slug: Onehouse,   name: Onehouse}
-  - {ats: lever,      slug: netomi,     name: Netomi}
-
-  # Verified Ashby boards with India / remote roles
-  - {ats: ashby,      slug: secfix,     name: Secfix}
-  - {ats: ashby,      slug: sophos,     name: Sophos}
-
-  # Additional India-facing boards verified on public ATS job pages
-  - {ats: ashby,      slug: sardine,       name: Sardine}
-  - {ats: ashby,      slug: surveymonkey,  name: SurveyMonkey}
-  - {ats: lever,      slug: acceldata,     name: Acceldata}
-  - {ats: lever,      slug: foxitsoftware, name: Foxit}
-  - {ats: lever,      slug: trackmind,     name: Trackmind}
-
-  # Additional India engineering employers with verified public ATS boards
+  - {ats: lever,      slug: drivetrain,  name: Drivetrain}
   - {ats: lever,      slug: hevodata,    name: Hevo Data}
   - {ats: lever,      slug: meesho,      name: Meesho}
   - {ats: ashby,      slug: atlan,       name: Atlan}
   - {ats: greenhouse, slug: sigmoid,     name: Sigmoid}
   - {ats: greenhouse, slug: glance,      name: Glance}
-  - {ats: greenhouse, slug: smartsheet, name: Smartsheet}
-  - {ats: greenhouse, slug: hackerrank, name: HackerRank}
+  - {ats: greenhouse, slug: inmobi,      name: InMobi}
+  - {ats: greenhouse, slug: druva,       name: Druva}
+  - {ats: lever,      slug: zeta,        name: Zeta}
+  - {ats: lever,      slug: trackmind,   name: Trackmind}
+  - {ats: lever,      slug: paytm,       name: Paytm}
+  - {ats: lever,      slug: stable-money1, name: Stable Money}
+  - {ats: lever,      slug: brillio-2,   name: Brillio}
+  - {ats: lever,      slug: cred,        name: CRED}
 
-  # Additional employers with India engineering presence and public ATS boards.
-  # Nonexistent/migrated slugs are logged and safely skipped by fetch_board.
-  - {ats: greenhouse, slug: 6sense,      name: 6sense}
-  - {ats: greenhouse, slug: bitgo,        name: BitGo}
-  - {ats: greenhouse, slug: bitwarden,    name: Bitwarden}
-  - {ats: greenhouse, slug: anaplan,      name: Anaplan}
-  - {ats: greenhouse, slug: coupang,      name: Coupang}
-  - {ats: greenhouse, slug: druva,        name: Druva}
-  - {ats: greenhouse, slug: fivetran,     name: Fivetran}
-  - {ats: greenhouse, slug: inmobi,       name: InMobi}
-  - {ats: greenhouse, slug: mongodb,      name: MongoDB}
-  - {ats: greenhouse, slug: nasuni,       name: Nasuni}
-  - {ats: greenhouse, slug: gitlab,       name: GitLab}
-  - {ats: lever,      slug: coupa,        name: Coupa}
-  - {ats: lever,      slug: levelai,      name: Level AI}
-  - {ats: lever,      slug: saviynt,      name: Saviynt}
-  - {ats: lever,      slug: zeta,         name: Zeta}
-  - {ats: ashby,      slug: ddn,          name: DDN}
-  - {ats: ashby,      slug: netgear,      name: NETGEAR}
-  - {ats: ashby,      slug: clickhouse,   name: ClickHouse}
-
-# Board pages found through web search on 2026-12-29 but NOT yet tested against the
-# live API, so the daily run ignores them. Run `python -m jobhunt verify-sources`,
-# then move boards with India openings into `companies:` above.
-candidate_companies:
-  - {ats: greenhouse, slug: techholding,     name: Tech Holding}   # Ahmedabad and Pune
-  - {ats: greenhouse, slug: deepintent,      name: DeepIntent}
-  - {ats: greenhouse, slug: doordashindia,   name: DoorDash India}
-  - {ats: greenhouse, slug: newrelic,        name: New Relic}
-  - {ats: greenhouse, slug: redwoodsoftware, name: Redwood Software}
-  - {ats: greenhouse, slug: zscaler,         name: Zscaler}
-  - {ats: lever,      slug: smarsh,          name: Smarsh}
-  - {ats: lever,      slug: mindtickle,      name: Mindtickle}
-  - {ats: lever,      slug: paytm,           name: Paytm}
-  - {ats: lever,      slug: stable-money1,   name: Stable Money}
-  - {ats: lever,      slug: brillio-2,       name: Brillio}
+# PhonePe is Indian-headquartered and uses SmartRecruiters rather than one of
+# the three ATS adapters above. It is configured under sources.smartrecruiters
+# in config.yaml.
