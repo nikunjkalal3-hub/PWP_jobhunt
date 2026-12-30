@@ -148,7 +148,7 @@ def _record(store: Store, jobs: list, emailed: bool) -> None:
 
 
 def cmd_verify_sources(args) -> int:
-    """Probe every configured and candidate board and report what each one holds."""
+    """Probe company boards and report per-board rejection reasons."""
     cfg = _cfg(args.config)
     data = _cfg(cfg.get("companies_file", "companies.yaml"))
     if args.candidates_only:
@@ -158,18 +158,64 @@ def cmd_verify_sources(args) -> int:
     if not boards:
         print("no boards configured for this source audit")
         return 0
+
     cities = [c.lower() for c in cfg["filters"]["locations"]]
-    print("source,status,total,india_target_city,passing_filters")
+    reason_keys = [
+        "title", "relevance", "experience", "location",
+        "internship", "unpaid", "stale", "unknown_date",
+    ]
+    sample_keys = ["title", "relevance", "experience", "location", "age"]
+    fields = [
+        "source", "status", "total", "india_target_city", "passing_filters",
+        "dropped_title", "dropped_relevance", "dropped_experience",
+        "dropped_location", "dropped_internship", "dropped_unpaid",
+        "dropped_stale", "dropped_unknown_date", "last_24h", "days_2_7",
+        "sample_title", "sample_relevance", "sample_experience",
+        "sample_location", "sample_age",
+    ]
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(fields)
+
     for c in boards:
         key = f"{c['ats']}/{c['slug']}"
-        # Keep the output machine-readable so Actions can save it as a CSV artifact.
-        with contextlib.redirect_stdout(io.StringIO()):
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
             jobs = fetch_board(c["ats"], c["slug"], c.get("name"))
-            india = [j for j in jobs if any(x in (j.location or "").lower()
-                                             for x in cities + ["india"])]
+            india = [
+                j for j in jobs
+                if any(x in (j.location or "").lower() for x in cities + ["india"])
+            ]
             passing = prefilter(india, dict(cfg["filters"], audit_file=None))
+
+        output = captured.getvalue()
+        summary = next(
+            (line for line in output.splitlines() if "prefilter:" in line),
+            "",
+        )
+        breakdown = re.search(
+            r"dropped title=(\d+) relevance=(\d+) experience=(\d+) "
+            r"location=(\d+) internship=(\d+) unpaid=(\d+) "
+            r"stale=(\d+) unknown_date=(\d+)",
+            summary,
+        )
+        counts = list(breakdown.groups()) if breakdown else [""] * len(reason_keys)
+
+        freshness = re.search(
+            r"freshness tiers: last 24h=(\d+), 2-7 days=(\d+)", output
+        )
+        fresh_counts = list(freshness.groups()) if freshness else ["", ""]
+
+        samples = {name: "" for name in sample_keys}
+        for line in output.splitlines():
+            match = re.search(r"filter sample \[([^]]+)\]: (.*)", line)
+            if match and match.group(1) in samples:
+                samples[match.group(1)] = match.group(2)
+
         status, detail = HEALTH.get(key, ("failed", ""))
-        print(f"{key},{status} {detail},{len(jobs)},{len(india)},{len(passing)}")
+        writer.writerow([
+            key, f"{status} {detail}".strip(), len(jobs), len(india), len(passing),
+            *counts, *fresh_counts, *(samples[name] for name in sample_keys),
+        ])
     return 0
 
 
