@@ -290,6 +290,7 @@ def cmd_run(args) -> int:
         job = filtered_by_id.get(row.get("job_id", ""))
         row["match_score"] = ""
         row["eligibility_status"] = ""
+        row["experience_status"] = ""
         row["hard_disqualifier"] = ""
         row["matched_skills"] = ""
         row["pipeline_status"] = row.get("decision", "rejected")
@@ -297,6 +298,7 @@ def cmd_run(args) -> int:
             breakdown = job.match_breakdown or {}
             row["match_score"] = breakdown.get("total", "")
             row["eligibility_status"] = breakdown.get("eligibility_status", "")
+            row["experience_status"] = breakdown.get("experience_status", "")
             row["hard_disqualifier"] = breakdown.get("hard_disqualifier", False)
             row["matched_skills"] = "; ".join(breakdown.get("matched_skills", []))
             if job.job_id not in unique_ids:
@@ -315,7 +317,7 @@ def cmd_run(args) -> int:
     pipeline_path.parent.mkdir(parents=True, exist_ok=True)
     audit_fields = list(dict.fromkeys(
         [key for row in audit_rows for key in row]
-        + ["match_score", "eligibility_status", "hard_disqualifier",
+        + ["match_score", "eligibility_status", "experience_status", "hard_disqualifier",
            "matched_skills", "pipeline_status", "review_reasons"]
     ))
     with pipeline_path.open("w", encoding="utf-8", newline="") as handle:
@@ -323,6 +325,16 @@ def cmd_run(args) -> int:
         writer.writeheader()
         writer.writerows(audit_rows)
     duplicate_count = len(filtered_jobs) - len(everything)
+    eligibility_counts = {
+        status: sum(1 for j in filtered_jobs
+                    if (j.match_breakdown or {}).get("eligibility_status") == status)
+        for status in ("eligible", "needs_review", "ineligible")
+    }
+    print(
+        f"  eligibility breakdown: eligible={eligibility_counts['eligible']}, "
+        f"manual_review={eligibility_counts['needs_review']}, "
+        f"ineligible={eligibility_counts['ineligible']}"
+    )
     print(
         f"  full funnel: fetched={scanned}, prefilter_passed={len(filtered_jobs)}, "
         f"duplicates={duplicate_count}, previously_seen={len(seen_before)}, "
