@@ -151,14 +151,22 @@ def cmd_verify_sources(args) -> int:
     """Probe every configured and candidate board and report what each one holds."""
     cfg = _cfg(args.config)
     data = _cfg(cfg.get("companies_file", "companies.yaml"))
-    boards = (data.get("companies") or []) + (data.get("candidate_companies") or [])
+    if args.candidates_only:
+        boards = data.get("candidate_companies") or []
+    else:
+        boards = (data.get("companies") or []) + (data.get("candidate_companies") or [])
+    if not boards:
+        print("no boards configured for this source audit")
+        return 0
     cities = [c.lower() for c in cfg["filters"]["locations"]]
     print("source,status,total,india_target_city,passing_filters")
     for c in boards:
         key = f"{c['ats']}/{c['slug']}"
-        jobs = fetch_board(c["ats"], c["slug"], c.get("name"))
-        india = [j for j in jobs if any(x in j.location.lower() for x in cities + ["india"])]
+        # Keep the output machine-readable so Actions can save it as a CSV artifact.
         with contextlib.redirect_stdout(io.StringIO()):
+            jobs = fetch_board(c["ats"], c["slug"], c.get("name"))
+            india = [j for j in jobs if any(x in (j.location or "").lower()
+                                             for x in cities + ["india"])]
             passing = prefilter(india, dict(cfg["filters"], audit_file=None))
         status, detail = HEALTH.get(key, ("failed", ""))
         print(f"{key},{status} {detail},{len(jobs)},{len(india)},{len(passing)}")
@@ -416,6 +424,8 @@ def main(argv=None) -> int:
     sap.set_defaults(func=cmd_apply)
 
     sv = sub.add_parser("verify-sources", help="check each company board (needs network)")
+    sv.add_argument("--candidates-only", action="store_true",
+                    help="probe only unverified candidate boards in companies.yaml")
     sv.set_defaults(func=cmd_verify_sources)
 
     ss = sub.add_parser("stats", help="tracker summary + CSV export")

@@ -1,0 +1,38 @@
+name: India source audit
+
+# Manual-only diagnostic. It probes unverified ATS boards and does not run
+# job matching, send email, or touch the seen-job store.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Audit unverified candidate boards
+        run: |
+          mkdir -p out
+          python -m jobhunt verify-sources --candidates-only > out/source_audit.csv
+          cat out/source_audit.csv
+
+      - name: Upload source audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: india-source-audit-${{ github.run_number }}
+          path: out/source_audit.csv
+          retention-days: 14
+          if-no-files-found: error
