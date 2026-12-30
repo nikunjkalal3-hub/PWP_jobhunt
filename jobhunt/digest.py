@@ -41,7 +41,11 @@ def _section(label: str, body: str) -> str:
 
 def _card(j: Job) -> str:
     d = j.draft or {}
-    meta = " · ".join(x for x in [j.company, j.location or "—", j.ats] if x)
+    meta = " · ".join(x for x in [
+        j.company, j.location or "—", j.ats,
+        f"published {j.posted_at[:10]}" if j.posted_at else "publication date unknown",
+        f"salary: {j.salary}" if j.salary else "salary not disclosed",
+    ] if x)
 
     para = lambda t: (f'<p style="margin:8px 0 0 0;color:{TEXT};font-size:14px;'
                       f'line-height:1.6;">{html.escape(t)}</p>') if t else ""
@@ -58,6 +62,12 @@ def _card(j: Job) -> str:
     matched = breakdown.get("matched_skills") or []
     if matched:
         match_rows.append("Matched skills: " + ", ".join(matched[:8]))
+    experience = breakdown.get("experience_status")
+    if experience:
+        match_rows.append("Experience requirement: " + (
+            "none / fresher stated" if experience == "verified_fresher" else str(experience)))
+    if breakdown.get("total") is not None:
+        match_rows.append(f"Match score: {breakdown['total']:.0f}/100")
     eligibility = breakdown.get("eligibility_status")
     if eligibility:
         match_rows.append("Eligibility: " + str(eligibility).replace("_", " "))
@@ -96,10 +106,28 @@ def _card(j: Job) -> str:
 </div>"""
 
 
-def build(jobs: list[Job], scanned: int, candidates: int, stats: dict) -> tuple[str, str]:
+def _links(label: str, jobs: list[Job]) -> str:
+    if not jobs:
+        return ""
+    rows = "".join(
+        f'<li style="margin:0 0 8px 0;color:{TEXT};font-size:13px;">'
+        f'<a href="{html.escape(j.url)}" style="color:{ACCENT};">{html.escape(j.title)}</a> · '
+        f'{html.escape(j.company)} · {html.escape(j.location or "location unknown")}'
+        + (f' · {html.escape("; ".join(j.match_flags or j.review_flags))}'
+           if (j.match_flags or j.review_flags) else "") + "</li>" for j in jobs)
+    return (f'<h2 style="color:{TEXT};font-size:16px;margin:24px 0 10px;">{label} ({len(jobs)})</h2>'
+            f'<ul style="padding-left:18px;">{rows}</ul>')
+
+
+def build(jobs: list[Job], scanned: int, candidates: int, stats: dict,
+          review: list[Job] | None = None, seen: list[Job] | None = None,
+          health: dict | None = None) -> tuple[str, str]:
+    review, seen = review or [], seen or []
+    broken = {k: v for k, v in (health or {}).items() if v[0] in ("failed", "rate_limited")}
     today = datetime.now().strftime("%d %b %Y")
     subject = (f"{len(jobs)} job{'s' if len(jobs) != 1 else ''} worth your time — {today}"
-               if jobs else f"No new matches today — {today}")
+               if jobs else f"No new eligible jobs, {len(review)} to review — {today}" if review
+               else f"No new matches today — {today}")
 
     if jobs:
         fresh = [j for j in jobs if j.freshness_bucket != "last_7_days"]
@@ -122,6 +150,14 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict) -> tuple[
         body = (f'<div style="background:{CARD};border:1px solid {LINE};border-radius:12px;'
                 f'padding:24px;color:{MUTED};font-size:14px;">Scanned {scanned} postings, '
                 f'no listings cleared the current role, location, date and fit filters. Check the workflow funnel for the rejection breakdown.</div>')
+
+    body += _links("Needs your manual review", review)
+    body += _links("Seen in an earlier digest, still open", seen)
+    if broken:
+        items = "".join(f"<li>{html.escape(k)}: {v[0].replace('_', ' ')} {html.escape(v[1])}</li>"
+                        for k, v in sorted(broken.items()))
+        body += (f'<div style="color:#d29922;font-size:13px;margin-top:18px;">Source problems '
+                 f'(results are incomplete):<ul>{items}</ul></div>')
 
     html_doc = f"""<!doctype html><html><body style="margin:0;padding:20px;background:{BG};
 font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">

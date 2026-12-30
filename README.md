@@ -32,18 +32,14 @@ python -m jobhunt run --mock --scorer keyword
 
 `--mock` runs bundled fixtures through the **real parsers** — no network.
 `--scorer keyword` swaps LLM screening for the deterministic Java/backend
-matcher, so the whole pipeline runs with no secrets configured. You should see:
+matcher, so the whole pipeline runs with no secrets configured.
 
-```
-[2/5] filtering
-  prefilter: 12 -> 5 (dropped title=5 location=1 stale=1)
-[3/5] screening 5 jobs (deterministic matcher — OFFLINE MODE)
-  3 scored >= 7.0
-[5/5] digest
-  wrote out/digest.html
+Listings that do not state an experience level are never recommended or dropped:
+they appear under **Needs your manual review** in `out/digest.html`.
 
-funnel: 12 scanned -> 5 passed filters -> 5 new -> 3 in digest
-```
+Scheduled runs email the digest. Push and manual dry runs do not, and they do not
+mark jobs as seen. To check every company board and the unverified candidates in
+`companies.yaml`, run `python -m jobhunt verify-sources`.
 
 Open `out/digest.html` in a browser. That's the email you'd have received.
 

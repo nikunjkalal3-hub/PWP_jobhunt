@@ -12,7 +12,7 @@ from typing import Any
 
 import requests
 
-from .fetch import Job, strip_html
+from .fetch import Job, strip_html, record_health, record_response
 
 BASE = "https://api.smartrecruiters.com/v1/companies/{slug}/postings"
 UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)"}
@@ -24,7 +24,7 @@ TITLE_HINT = re.compile(
     r"\b(java|spring|backend|back[- ]end|software|application)\b",
     re.I,
 )
-FRESH_CUTOFF = datetime.now(timezone.utc) - timedelta(days=2)
+FRESH_CUTOFF = datetime.now(timezone.utc) - timedelta(days=7)
 
 
 def _date(value: str | None) -> datetime | None:
@@ -103,10 +103,12 @@ def fetch_smartrecruiters(companies: list[dict[str, str]],
                         headers=UA, timeout=TIMEOUT,
                     )
                     if response.status_code != 200:
+                        record_response(f"smartrecruiters/{slug}", response.status_code)
                         print(f"  ! smartrecruiters/{slug}/{query} -> HTTP {response.status_code}")
                         break
                     payload = response.json()
                 except Exception as exc:
+                    record_health(f"smartrecruiters/{slug}", "failed", type(exc).__name__)
                     print(f"  ! smartrecruiters/{slug}/{query} -> {type(exc).__name__}: {exc}")
                     break
                 page = payload.get("content") or []
@@ -121,6 +123,7 @@ def fetch_smartrecruiters(companies: list[dict[str, str]],
                 if offset >= total:
                     break
 
+        record_health(f"smartrecruiters/{slug}", "ok" if rows else "empty")
         candidates = []
         for row in rows.values():
             title = str(row.get("name") or "")

@@ -13,6 +13,31 @@ import requests
 UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)"}
 TIMEOUT = 20
 
+# source -> (status, detail). Lets the digest tell "no jobs" from "request failed".
+HEALTH: dict[str, tuple[str, str]] = {}
+_RANK = {"ok": 0, "empty": 0, "failed": 1, "rate_limited": 2}
+
+
+def record_health(source: str, status: str, detail: str = "") -> None:
+    """Keep the worst status seen for a source during a run."""
+    old = HEALTH.get(source)
+    if old is None or _RANK[status] > _RANK[old[0]] or (old[0] == "empty" and status == "ok"):
+        HEALTH[source] = (status, detail)
+
+
+def record_response(source: str, code: int) -> None:
+    record_health(source, "rate_limited" if code == 429 else "failed", f"HTTP {code}")
+
+
+def join_locations(*values: Any) -> str:
+    out: list[str] = []
+    for value in values:
+        text = str(value or "").strip()
+        if text and text.lower() not in (x.lower() for x in out):
+            out.append(text)
+    return "; ".join(out)
+
+
 _TAG = re.compile(r"<[^>]+>")
 _WS = re.compile(r"[ \t\r\f\v]+")
 _NL = re.compile(r"\n{3,}")
@@ -49,6 +74,7 @@ class Job:
     match_flags: list[str] = field(default_factory=list)
     freshness_bucket: str | None = None  # last_24_hours | last_7_days
     draft: dict[str, Any] = field(default_factory=dict)
+    review_flags: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -59,10 +85,40 @@ class Job:
 # Keeping parse separate from HTTP is what makes offline testing possible.
 # --------------------------------------------------------------------------
 
+def _lever_location(j: dict, cats: dict) -> str:
+    every = cats.get("allLocations") or []
+    location = join_locations(cats.get("location"), *every)
+    if j.get("workplaceType") == "remote" and "remote" not in location.lower():
+        location = f"Remote - {location or j.get('country') or ''}".strip(" -")
+    if j.get("country") == "IN" and "remote" in location.lower() and "india" not in location.lower():
+        location += ", India"
+    return location
+
+
+def _lever_salary(j: dict) -> str | None:
+    pay = j.get("salaryRange") or {}
+    if pay.get("min") is None:
+        return None
+    return f"{pay.get('currency', '')} {pay.get('min')}-{pay.get('max')} {pay.get('interval', '')}".strip()
+
+
+def _ashby_location(j: dict) -> str:
+    secondary = [s.get("location") for s in (j.get("secondaryLocations") or []) if isinstance(s, dict)]
+    location = join_locations(j.get("location"), *secondary)
+    country = str(((j.get("address") or {}).get("postalAddress") or {}).get("addressCountry") or "")
+    if j.get("isRemote") and "remote" not in location.lower():
+        location = f"Remote - {location}".strip(" -")
+    if country.lower() in {"in", "india"} and "remote" in location.lower() and "india" not in location.lower():
+        location += ", India"
+    return location
+
+
 def parse_greenhouse(slug: str, company: str, body: Any) -> list[Job]:
     out = []
     for j in (body or {}).get("jobs", []):
         loc = (j.get("location") or {}).get("name") or ""
+        if re.search(r"multiple|\d+ locations", loc, re.I):
+            loc = join_locations(*[o.get("name") for o in (j.get("offices") or [])]) or loc
         out.append(Job(
             job_id=f"greenhouse:{slug}:{j.get('id')}",
             ats="greenhouse",
@@ -100,11 +156,11 @@ def parse_lever(slug: str, company: str, body: Any) -> list[Job]:
             ats="lever",
             company=company,
             title=(j.get("text") or "").strip(),
-            location=(cats.get("location") or "").strip(),
+            location=_lever_location(j, cats),
             url=j.get("hostedUrl") or j.get("applyUrl") or "",
             description="\n\n".join(c for c in chunks if c).strip(),
             posted_at=posted,
-            salary=cats.get("commitment"),
+            salary=_lever_salary(j),
         ))
     return out
 
@@ -124,7 +180,7 @@ def parse_ashby(slug: str, company: str, body: Any) -> list[Job]:
             ats="ashby",
             company=company,
             title=(j.get("title") or "").strip(),
-            location=(j.get("location") or "").strip(),
+            location=_ashby_location(j),
             url=j.get("jobUrl") or j.get("applyUrl") or "",
             description=(j.get("descriptionPlain") or strip_html(j.get("descriptionHtml")) or "").strip(),
             posted_at=j.get("publishedAt"),
@@ -222,13 +278,16 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
             response = _request_with_backoff(sess.post, endpoint, json=payload, headers=UA, timeout=8)
             time.sleep(0.75)
             if response.status_code != 200:
+                record_response("youth4work", response.status_code)
                 print(f"  ! youth4work/{city or 'remote'}/{kind} -> HTTP {response.status_code}")
                 return []
             parsed = parse_youth4work(response.json())
+            record_health("youth4work", "ok" if parsed else "empty")
             if parsed:
                 print(f"  Youth4work {city or 'Remote India':<20} {len(parsed):>4} jobs ({kind})")
             return parsed
         except Exception as e:
+            record_health("youth4work", "failed", type(e).__name__)
             print(f"  ! youth4work/{city or 'remote'}/{kind} -> {type(e).__name__}: {e}")
             return []
 
@@ -316,9 +375,18 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
 
     def one(search: tuple[str, str, bool]) -> list[Job]:
         term, city, remote = search
+        found: list[Job] = []
+        for page in (1, 2, 3):
+            batch = one_page(term, city, remote, page)
+            found.extend(batch)
+            if len(batch) < 20:
+                break
+        return found
+
+    def one_page(term: str, city: str, remote: bool, page: int) -> list[Job]:
         params = {
             "q": term, "fresher": "true", "experience_years": 0,
-            "posted_within_days": 7, "page": 1, "per_page": 20,
+            "posted_within_days": 7, "page": page, "per_page": 20,
         }
         if city:
             params["city"] = city
@@ -328,13 +396,16 @@ def fetch_jobsforceindia(cities: list[str], query: str = "Java",
             response = _request_with_backoff(sess.get, endpoint, params=params, headers=UA, timeout=8)
             time.sleep(0.75)
             if response.status_code != 200:
+                record_response("jobsforceindia", response.status_code)
                 print(f"  ! jobsforceindia/{city or 'remote'} -> HTTP {response.status_code}")
                 return []
             parsed = parse_jobsforceindia(response.json())
+            record_health("jobsforceindia", "ok" if parsed else "empty")
             if parsed:
                 print(f"  JobsForce India {city or 'Remote India':<20} {len(parsed):>4} jobs")
             return parsed
         except Exception as e:
+            record_health("jobsforceindia", "failed", type(e).__name__)
             print(f"  ! jobsforceindia/{city or 'remote'} -> {type(e).__name__}: {e}")
             return []
 
@@ -364,10 +435,14 @@ def fetch_board(ats: str, slug: str, company: str | None = None,
     try:
         r = sess.get(url_tpl.format(slug=slug), headers=UA, timeout=TIMEOUT)
         if r.status_code != 200:
+            record_response(f"{ats}/{slug}", r.status_code)
             print(f"  ! {ats}/{slug} -> HTTP {r.status_code}")
             return []
-        return parser(slug, company or slug, r.json())
+        parsed = parser(slug, company or slug, r.json())
+        record_health(f"{ats}/{slug}", "ok" if parsed else "empty")
+        return parsed
     except Exception as e:  # dead slug, rate limit, network blip
+        record_health(f"{ats}/{slug}", "failed", type(e).__name__)
         print(f"  ! {ats}/{slug} -> {type(e).__name__}: {e}")
         return []
 
