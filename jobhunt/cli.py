@@ -173,7 +173,7 @@ def cmd_verify_sources(args) -> int:
         "sample_title", "sample_relevance", "sample_experience",
         "sample_location", "sample_age",
     ]
-    writer = csv.writer(sys.stdout, lineterminator="\\n")
+    writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(fields)
 
     for c in boards:
@@ -193,21 +193,21 @@ def cmd_verify_sources(args) -> int:
             "",
         )
         breakdown = re.search(
-            r"dropped title=(\\d+) relevance=(\\d+) experience=(\\d+) "
-            r"location=(\\d+) internship=(\\d+) unpaid=(\\d+) "
-            r"stale=(\\d+) unknown_date=(\\d+)",
+            r"dropped title=(\d+) relevance=(\d+) experience=(\d+) "
+            r"location=(\d+) internship=(\d+) unpaid=(\d+) "
+            r"stale=(\d+) unknown_date=(\d+)",
             summary,
         )
         counts = list(breakdown.groups()) if breakdown else [""] * len(reason_keys)
 
         freshness = re.search(
-            r"freshness tiers: last 24h=(\\d+), 2-7 days=(\\d+)", output
+            r"freshness tiers: last 24h=(\d+), 2-7 days=(\d+)", output
         )
         fresh_counts = list(freshness.groups()) if freshness else ["", ""]
 
         samples = {name: "" for name in sample_keys}
         for line in output.splitlines():
-            match = re.search(r"filter sample \\[([^]]+)\\]: (.*)", line)
+            match = re.search(r"filter sample \[([^]]+)\\]: (.*)", line)
             if match and match.group(1) in samples:
                 samples[match.group(1)] = match.group(2)
 
