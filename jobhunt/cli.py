@@ -68,6 +68,24 @@ def _load_profile(cfg: dict, allow_sample: bool) -> dict | None:
     return None
 
 
+# ---------------------------------------------------------------- email test --
+def cmd_email_test(args) -> int:
+    """Send one harmless test message without running the job-search pipeline."""
+    try:
+        mailer.send(
+            "PWP_jobhunt SMTP test",
+            "<html><body><h2>SMTP test successful</h2>"
+            "<p>Your PWP_jobhunt Gmail delivery settings are working.</p>"
+            "<p>This is a test message; no job applications were submitted.</p>"
+            "</body></html>",
+        )
+    except Exception as exc:
+        print(f"SMTP test failed ({type(exc).__name__}: {exc})")
+        return 1
+    print("SMTP test email sent successfully.")
+    return 0
+
+
 # ------------------------------------------------------------------ profile --
 def cmd_profile(args) -> int:
     src = Path(args.resume)
@@ -369,6 +387,9 @@ def main(argv=None) -> int:
         description="Personal job-search agent. Finds, drafts and safely assists applications.")
     p.add_argument("--config", default="config.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    st = sub.add_parser("email-test", help="send a standalone SMTP test email")
+    st.set_defaults(func=cmd_email_test)
 
     sp = sub.add_parser("profile", help="turn a resume into profile.json")
     sp.add_argument("--resume", required=True, help="path to a .pdf, .txt or .md resume")
