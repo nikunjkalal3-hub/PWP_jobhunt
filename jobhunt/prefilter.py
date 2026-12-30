@@ -224,6 +224,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         ):
             audit_rows.append({
                 "decision": "review" if j.review_flags else "passed",
+                "stage": "prefilter",
                 "reason": "; ".join(j.review_flags),
                 "job_id": j.job_id, "source": j.ats or "",
                 "company": j.company or "", "title": j.title or "",
@@ -236,7 +237,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     if audit_path:
         path = Path(audit_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        fields = ["decision", "reason", "job_id", "source", "company", "title",
+        fields = ["decision", "stage", "reason", "job_id", "source", "company", "title",
                   "location", "posted_at", "url", "description_excerpt"]
         with path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=fields)
