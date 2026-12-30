@@ -245,11 +245,11 @@ def test_filter_audit_records_rejection_reason_and_kept_jobs(tmp_path):
     import csv
     with (tmp_path / "audit.csv").open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
-    assert [(row["decision"], row["reason"]) for row in rows] == [
-        ("review", "Experience requirement not stated or unclear"),
-        ("rejected", "experience")
-    ]
-    assert rows[1]["title"] == "Junior Java Developer"
+    decisions = {(row["title"], row["decision"], row["stage"]) for row in rows}
+    assert ("Java Backend Developer", "passed", "prefilter") in decisions
+    assert ("Junior Java Developer", "rejected", "experience") in decisions
+    assert ("Account Executive", "rejected", "title") in decisions
+    assert len(rows) == 4
 
 
 def test_explicitly_unpaid_full_time_and_internship_roles_are_rejected():
