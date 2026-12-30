@@ -39,7 +39,9 @@ they appear under **Needs your manual review** in `out/digest.html`.
 
 Scheduled runs email the digest. Push and manual dry runs do not, and they do not
 mark jobs as seen. To check every company board and the unverified candidates in
-`companies.yaml`, run `python -m jobhunt verify-sources`.
+`companies.yaml`, run `python -m jobhunt verify-sources`. Use
+`python -m jobhunt verify-sources --candidates-only` to inspect only unverified
+boards before adding them to the active search.
 
 Open `out/digest.html` in a browser. That's the email you'd have received.
 
