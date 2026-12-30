@@ -153,4 +153,4 @@ sources:
   smartrecruiters:
     enabled: true
     companies:
-      - {slug: PHONEPELIMITED, name: PhonePe}
+      - {slug: phonepelimited, name: PhonePe}
