@@ -1,4 +1,4 @@
-# India-based Java / Spring Boot fresher job-search configuration.
+# India-first Java / Spring Boot fresher job-search configuration.
 # Personal profile.json, resume and .env stay local; never commit them.
 
 filters:
@@ -61,11 +61,9 @@ filters:
     - hyderabad
     - lucknow
     - jaipur
-    # Remote India internships are also accepted when explicitly identified as India-based.
 
   # Gujarat: Ahmedabad and Gandhinagar only. Other major Indian job markets below.
   locations:
-    # Explicit target markets only; do not treat every India location as a match.
     - ahmedabad
     - gandhinagar
     - delhi
@@ -83,11 +81,9 @@ filters:
 
   allow_remote: true
   require_java_backend_relevance: true
-  # Keep a strict 24h primary tier, with a separately labelled 7-day fallback.
   primary_age_days: 1
   max_age_days: 7
   require_posted_date: true
-  # Export plausible postings and filter reasons for zero-result diagnosis.
   audit_file: out/filter_audit.csv
 
 screen_batch_size: 8
@@ -102,7 +98,7 @@ seen_file: seen.json
 digest_file: out/digest.html
 tracker_csv: out/tracker.csv
 
-# Public India jobs APIs; deduplicated high-coverage queries reduce provider throttling.
+# India-based job feeds. Remote results must still be explicitly India-based.
 sources:
   youth4work:
     enabled: true
@@ -153,27 +149,8 @@ sources:
       - Lucknow
       - Jaipur
 
-  workday:
-    enabled: false  # Disabled: Workday rate-limits GitHub Actions requests (HTTP 429).
-    boards:
-      - {name: Shell, url: "https://shell.wd3.myworkdayjobs.com/ShellCareers"}
-      - {name: Light & Wonder, url: "https://lnw.wd5.myworkdayjobs.com/LightWonderExternalCareers"}
-      - {name: TSYS, url: "https://tsys.wd1.myworkdayjobs.com/TSYS"}
-      - {name: Clario, url: "https://clarioclinical.wd1.myworkdayjobs.com/clarioclinical_careers"}
-      - {name: Duck Creek Technologies, url: "https://duckcreek.wd1.myworkdayjobs.com/duckcreekcareers"}
-      - {name: ReliaQuest, url: "https://reliaquest.wd5.myworkdayjobs.com/reliaquest_careers"}
-      - {name: Boeing, url: "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS"}
-      - {name: The Cigna Group, url: "https://cigna.wd5.myworkdayjobs.com/cignacareers"}
-
-  oracle:
-    enabled: true
-    boards:
-      - {name: ACI Worldwide, host: ebwg.fa.us2.oraclecloud.com, site: CX}
-      - {name: Ford, host: efds.fa.em5.oraclecloud.com, site: CX_1}
-
+  # Indian-headquartered PhonePe. Do not mix in unrelated foreign SmartRecruiters boards.
   smartrecruiters:
     enabled: true
     companies:
-      - {slug: continental, name: Continental}
-      - {slug: Miratech1, name: Miratech}
-      - {slug: SopraSteria1, name: Sopra Steria}
+      - {slug: phonepelimited, name: PhonePe}
