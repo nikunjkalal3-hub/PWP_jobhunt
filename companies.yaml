@@ -32,7 +32,6 @@ companies:
   - {ats: lever,      slug: paytm,       name: Paytm}
   - {ats: lever,      slug: stable-money1, name: Stable Money}
   - {ats: lever,      slug: brillio-2,   name: Brillio}
-  - {ats: lever,      slug: cred,        name: CRED}
 
 # PhonePe is Indian-headquartered and uses SmartRecruiters rather than one of
 # the three ATS adapters above. It is configured under sources.smartrecruiters
