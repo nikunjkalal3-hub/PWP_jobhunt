@@ -1,5 +1,5 @@
 """Delivery, dedupe, source health and workflow behaviour."""
-from pathlib import Path
+import csv\nfrom io import StringIO\nfrom pathlib import Path
 
 from jobhunt import fetch
 from jobhunt.cli import dedupe, main
@@ -135,3 +135,47 @@ def test_verify_sources_can_probe_only_candidate_boards(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "lever/candidate" in output
     assert "greenhouse/active" not in output
+
+
+
+def test_verify_sources_reports_per_board_rejection_reasons(monkeypatch, capsys):
+    from jobhunt import cli
+
+    def fake_cfg(path):
+        if str(path) == "config.yaml":
+            return {"companies_file": "companies.yaml",
+                    "filters": {"locations": ["pune"], "audit_file": "out/audit.csv"}}
+        return {
+            "companies": [],
+            "candidate_companies": [
+                {"ats": "lever", "slug": "paytm", "name": "Paytm"}
+            ],
+        }
+
+    def fake_fetch(ats, slug, name=None):
+        return [job("1", company=name, ats=ats), job("2", company=name, ats=ats)]
+
+    def fake_prefilter(jobs, cfg):
+        print("  prefilter: 2 -> 0 (dropped title=1 relevance=0 experience=1 "
+              "location=0 internship=0 unpaid=0 stale=0 unknown_date=0; "
+              "early-career description matches=0)")
+        print("  freshness tiers: last 24h=0, 2-7 days=0")
+        print("  filter sample [experience]: Paytm | Java Developer | Pune")
+        return []
+
+    monkeypatch.setattr(cli, "_cfg", fake_cfg)
+    monkeypatch.setattr(cli, "fetch_board", fake_fetch)
+    monkeypatch.setattr(cli, "prefilter", fake_prefilter)
+    cli.HEALTH.clear()
+    cli.HEALTH["lever/paytm"] = ("ok", "")
+
+    assert main(["verify-sources", "--candidates-only"]) == 0
+    rows = list(csv.DictReader(StringIO(capsys.readouterr().out)))
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["source"] == "lever/paytm"
+    assert row["total"] == "2"
+    assert row["dropped_title"] == "1"
+    assert row["dropped_experience"] == "1"
+    assert row["passing_filters"] == "0"
+    assert "Java Developer" in row["sample_experience"]
