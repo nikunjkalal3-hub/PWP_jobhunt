@@ -158,7 +158,7 @@ def fetch_smartrecruiters(companies: list[dict[str, str]],
             except Exception as exc:
                 print(f"  ! smartrecruiters/{slug}/{row.get('id')} -> {type(exc).__name__}: {exc}")
 
-        record_health(f"smartrecruiters/{slug}", "ok" if rows else "empty")
+        record_health(f"smartrecruiters/{slug}", "ok" if count else "empty")
         print(
             f"  {name:<28} {count:>4} detail jobs "
             f"(SmartRecruiters; board rows={len(rows)}, India software candidates={len(candidates)}, "
