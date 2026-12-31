@@ -161,13 +161,13 @@ def cmd_verify_sources(args) -> int:
 
     cities = [c.lower() for c in cfg["filters"]["locations"]]
     reason_keys = [
-        "title", "relevance", "experience", "location",
+        "company", "title", "relevance", "experience", "location",
         "internship", "unpaid", "stale", "unknown_date",
     ]
     sample_keys = ["title", "relevance", "experience", "location", "age"]
     fields = [
         "source", "status", "total", "india_target_city", "passing_filters",
-        "dropped_title", "dropped_relevance", "dropped_experience",
+        "dropped_company", "dropped_title", "dropped_relevance", "dropped_experience",
         "dropped_location", "dropped_internship", "dropped_unpaid",
         "dropped_stale", "dropped_unknown_date", "last_24h", "days_2_7",
         "sample_title", "sample_relevance", "sample_experience",
