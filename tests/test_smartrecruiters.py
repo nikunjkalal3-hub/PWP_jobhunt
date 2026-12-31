@@ -32,3 +32,53 @@ def test_smartrecruiters_parses_public_posting_details():
     assert "Build Java REST APIs." in job.description
     assert "Spring Boot and SQL." in job.description
     assert job.url.startswith("https://jobs.smartrecruiters.com/")
+
+
+def test_smartrecruiters_keeps_14_day_postings_for_shared_manual_review_window():
+    from datetime import datetime, timedelta, timezone
+
+    from jobhunt.smartrecruiters import fetch_smartrecruiters
+
+    released = (datetime.now(timezone.utc) - timedelta(days=14)).isoformat()
+    row = {
+        "id": "freshness-window-14d",
+        "name": "Java Backend Developer",
+        "releasedDate": released,
+        "location": {
+            "city": "Bengaluru", "region": "Karnataka",
+            "country": "IN", "remote": False,
+        },
+    }
+    detail = {
+        "id": row["id"],
+        "company": {"name": "PhonePe"},
+        "applyUrl": "https://jobs.smartrecruiters.com/PHONEPELIMITED/freshness-window-14d",
+        "jobAd": {"sections": {
+            "jobDescription": {"text": "Build Java backend services."},
+            "qualifications": {"text": "Spring Boot and SQL."},
+        }},
+    }
+
+    class Response:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def json(self):
+            return self.payload
+
+    class Session:
+        def get(self, url, params=None, **kwargs):
+            if url.endswith("/postings"):
+                return Response({"content": [row], "totalFound": 1, "limit": 100})
+            return Response(detail)
+
+    jobs = fetch_smartrecruiters(
+        [{"slug": "phonepelimited", "name": "PhonePe"}],
+        session=Session(),
+    )
+
+    assert len(jobs) == 1
+    assert jobs[0].title == "Java Backend Developer"
+    assert jobs[0].posted_at == released
