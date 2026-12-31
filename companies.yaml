@@ -11,6 +11,9 @@ companies:
   - {ats: lever, slug: meesho, name: Meesho}
   - {ats: ashby, slug: sarvam, name: Sarvam AI}
   - {ats: lever, slug: paytm, name: Paytm}
+  - {ats: lever, slug: cred, name: CRED}
+  - {ats: lever, slug: fampay, name: Fam}
+  - {ats: greenhouse, slug: groww, name: Groww}
 
 # Indian job platforms. These are manual discovery links because the platforms
 # do not publish a documented, public job-search API for third-party consumers.
