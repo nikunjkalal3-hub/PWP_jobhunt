@@ -158,7 +158,7 @@ def test_verify_sources_reports_per_board_rejection_reasons(monkeypatch, capsys)
         return [job("1", company=name, ats=ats), job("2", company=name, ats=ats)]
 
     def fake_prefilter(jobs, cfg):
-        print("  prefilter: 2 -> 0 (dropped title=1 relevance=0 experience=1 "
+        print("  prefilter: 2 -> 0 (dropped company=0 title=1 relevance=0 experience=1 "
               "location=0 internship=0 unpaid=0 stale=0 unknown_date=0; "
               "early-career description matches=0)")
         print("  freshness tiers: last 24h=0, 2-7 days=0")
