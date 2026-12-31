@@ -109,15 +109,15 @@ filters:
     - Delhivery
     - Lenskart
     - CarDekho
-    - Cars24
-    - Unacademy
+        - Unacademy
     - ShareChat
-    - InMobi
-    - Glance
-    - Sigmoid
-    - Drivetrain
-    - Stable Money
+                    - Stable Money
     - LeadSquared
+    - Input Zero Technologies Pvt Ltd
+    - Maven Technosoft Pvt Ltd
+    - Voxvalley Technologies Pvt Ltd
+    - CODILAR
+    - Paytm Services Private Limited
     - Tata Consultancy Services
     - Infosys
     - Wipro
@@ -162,7 +162,7 @@ sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java", "Java Developer", "Java Fresher", "Junior Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Graduate Software Engineer", "Software Engineer Trainee", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
+    queries: ["Java", "Java Developer", "Spring Boot Developer", "Backend Developer", "Backend Engineer", "Software Developer", "Software Engineer", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
     internship_queries: ["Java", "Spring Boot"]
     include_remote: true
     cities:
@@ -190,26 +190,13 @@ sources:
       - Lucknow
       - Jaipur
 
+  # Disabled: the latest source audit returned only confidential/agency clients.
+  # Re-enable only after the feed returns identifiable direct employers.
   jobsforceindia:
-    enabled: true
-    query: Java
-    queries: ["Java", "Java Developer", "Java Fresher", "Junior Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Graduate Software Engineer", "Software Engineer Trainee", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
-    include_remote: true
-    cities:
-      - Ahmedabad
-      - Gandhinagar
-      - Delhi
-      - Gurgaon
-      - Noida
-      - Mumbai
-      - Pune
-      - Bengaluru
-      - Hyderabad
-      - Lucknow
-      - Jaipur
+    enabled: false
 
   # Indian-headquartered PhonePe. Do not mix in unrelated foreign SmartRecruiters boards.
   smartrecruiters:
     enabled: true
     companies:
-      - {slug: phonepelimited, name: PhonePe}
+      - {slug: PhonePeLimited, name: PhonePe}
