@@ -137,7 +137,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
-    queries: ["Java", "Spring Boot", "Backend Developer", "Software Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
+    queries: ["Java", "Spring Boot", "Backend Developer", "Software Developer", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
     include_remote: true
     cities:
       - Ahmedabad
