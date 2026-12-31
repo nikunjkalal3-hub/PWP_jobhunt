@@ -107,7 +107,7 @@ sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java Developer", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer Fresher", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
+    queries: ["Java", "Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
     internship_queries: ["Java", "Spring Boot"]
     include_remote: true
     cities:
