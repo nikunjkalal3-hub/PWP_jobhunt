@@ -71,9 +71,11 @@ counts on stdout: a board reporting 0 every day is a slug that needs fixing.
 
 Start with 10–15 companies. A list of 200 is mostly noise.
 
-**No LinkedIn or Naukri.** Neither has a public API and scraping them violates
-their terms of service. The three ATS endpoints above are documented, unauthenticated,
-and intended to be read.
+**No automated LinkedIn or Naukri scraping.** Naukri, Foundit, Instahyre,
+Hirist, Cutshort, Internshala and Freshersworld are listed as manual discovery
+platforms in `companies.yaml`. They do not expose a documented public job-search
+API for this project; use their official sites directly. The ATS endpoints above
+are documented, unauthenticated, and intended to be read.
 
 ### 2. Tune the filters
 
@@ -154,10 +156,6 @@ authorised provider is available.
 Foreign-headquartered employer boards (including Postman, BrowserStack,
 Druva, Freshworks, Hasura, Nexla and others) are not active sources. India
 location alone does not make a foreign employer an India-based company.
-
-## Additional India engineering boards
-
-The configured public ATS sources also include Hevo Data (`hevodata`), Meesho (`meesho`), Atlan (`atlan`), Sigmoid (`sigmoid`) and Glance (`glance`). These are fetched from their public Lever, Ashby or Greenhouse boards; the normal title, India-location and freshness filters still apply.
 
 ## Picking providers
 
