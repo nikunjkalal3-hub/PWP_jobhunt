@@ -33,6 +33,7 @@ EARLY_CAREER_RE = re.compile(
     r"\b(fresher|freshers|graduate|trainee|intern|internship|junior|associate|"
     r"entry[- ]level|new[- ]grad|early career)\b", re.I
 )
+QA_TITLE_RE = re.compile(r"\b(qa|quality assurance|quality engineer|test engineer|software tester|automation tester)\b", re.I)
 TECHNICAL_DESCRIPTION_RE = re.compile(
     r"\b(java|spring\s*boot|backend|back[- ]end|software development|"
     r"rest\s*apis?|microservices|programming|application development)\b", re.I
@@ -120,6 +121,8 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             stats["early_career_fallback"] += 1
 
         review: list[str] = []
+        if QA_TITLE_RE.search(title):
+            review.append("Adjacent QA/testing role — review separately from Java/backend roles")
         combined = f"{title}\n{description}"
         experience = assess_experience(combined)
         if experience == "required":
