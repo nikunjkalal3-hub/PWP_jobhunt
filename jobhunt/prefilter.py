@@ -82,9 +82,15 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     audit_rows: list[dict[str, str]] = []
     # Mixed-employer Indian portals are constrained to an explicit India-HQ
     # employer allowlist. Unknown/confidential and foreign employers are dropped.
+    def normalise_employer(value: str) -> str:
+        value = re.sub(
+            r"\b(private limited|pvt\.?\s*ltd\.?|limited|ltd\.?|incorporated|inc\.?)\b",
+            " ", str(value), flags=re.I,
+        )
+        return re.sub(r"[^a-z0-9]", "", value.lower())
+
     allowed_employers = {
-        re.sub(r"[^a-z0-9]", "", str(name).lower())
-        for name in cfg.get("india_employers", [])
+        normalise_employer(str(name)) for name in cfg.get("india_employers", [])
     }
     portal_sources = {"youth4work", "jobsforceindia"}
 
@@ -113,7 +119,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         title = j.title or ""
         description = j.description or ""
         if source in portal_sources and allowed_employers:
-            employer = re.sub(r"[^a-z0-9]", "", str(j.company or "").lower())
+            employer = normalise_employer(str(j.company or ""))
             if employer not in allowed_employers:
                 reject("company", j)
                 continue
