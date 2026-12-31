@@ -33,7 +33,7 @@ EARLY_CAREER_RE = re.compile(
     r"\b(fresher|freshers|graduate|trainee|intern|internship|junior|associate|"
     r"entry[- ]level|new[- ]grad|early career)\b", re.I
 )
-QA_TITLE_RE = re.compile(r"\\b(qa|quality assurance|quality engineer|test engineer|software tester|automation tester)\\b", re.I)
+QA_TITLE_RE = re.compile(r"\b(qa|quality assurance|quality engineer|test engineer|software tester|automation tester)\b", re.I)
 TECHNICAL_DESCRIPTION_RE = re.compile(
     r"\b(java|spring\s*boot|backend|back[- ]end|software development|"
     r"rest\s*apis?|microservices|programming|application development)\b", re.I
