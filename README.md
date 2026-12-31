@@ -71,9 +71,11 @@ counts on stdout: a board reporting 0 every day is a slug that needs fixing.
 
 Start with 10–15 companies. A list of 200 is mostly noise.
 
-**No LinkedIn or Naukri.** Neither has a public API and scraping them violates
-their terms of service. The three ATS endpoints above are documented, unauthenticated,
-and intended to be read.
+**No automated LinkedIn or Naukri scraping.** Naukri, Foundit, Instahyre,
+Hirist, Cutshort, Internshala and Freshersworld are listed as manual discovery
+platforms in `companies.yaml`. They do not expose a documented public job-search
+API for this project; use their official sites directly. The ATS endpoints above
+are documented, unauthenticated, and intended to be read.
 
 ### 2. Tune the filters
 
@@ -134,9 +136,26 @@ python -m jobhunt run --no-draft         # screen only, skip the expensive pass
 
 ---
 
-## Additional India engineering boards
+## India-only discovery sources
 
-The configured public ATS sources also include Hevo Data (`hevodata`), Meesho (`meesho`), Atlan (`atlan`), Sigmoid (`sigmoid`) and Glance (`glance`). These are fetched from their public Lever, Ashby or Greenhouse boards; the normal title, India-location and freshness filters still apply.
+The active automated employer boards are restricted to India-headquartered
+companies. Mixed-employer portal results from Youth4Work and JobsForce India
+must also match the explicit `filters.india_employers` allowlist; foreign,
+unknown and confidential-client employers are rejected rather than silently
+entering the digest.
+
+`companies.yaml` also keeps a directory of Indian hiring platforms and
+official Indian-company career pages for direct checks. Naukri, Foundit,
+Instahyre, Hirist, Cutshort, Internshala and Freshersworld do not provide a
+documented public job-search API for this project to call. The project does
+not scrape private endpoints or bypass their controls. These portals are
+therefore direct manual discovery links, not falsely represented as automated
+feeds. Only add automated ingestion when an official API or an explicitly
+authorised provider is available.
+
+Foreign-headquartered employer boards (including Postman, BrowserStack,
+Druva, Freshworks, Hasura, Nexla and others) are not active sources. India
+location alone does not make a foreign employer an India-based company.
 
 ## Picking providers
 

@@ -1,50 +1,41 @@
-# India-first public ATS boards. The active list prioritises Indian-founded
-# companies and India-headquartered employers. Foreign-only global boards are
-# intentionally excluded; only India-specific openings are searched.
+# India-only employer sources.
+# Active ATS boards below are restricted to Indian-headquartered employers.
+# Foreign-headquartered companies and global remote boards are deliberately absent.
 #
-#   ats: greenhouse | lever | ashby
-#   slug: public board identifier
-#
-# Public endpoints:
-#   Greenhouse: https://boards-api.greenhouse.io/v1/boards/<slug>/jobs?content=true
-#   Lever:      https://api.lever.co/v0/postings/<slug>?mode=json
-#   Ashby:      https://api.ashbyhq.com/posting-api/job-board/<slug>?includeCompensation=true
-#
-# A dead or migrated slug is non-fatal; fetch_board logs the HTTP status.
-# Review per-board counts after each run. A board is not evidence of a fresher
-# vacancy until its individual job descriptions pass the normal eligibility gate.
-
+# Supported public endpoints are polled directly. No login, private API,
+# browser automation, or terms-bypassing scraper is used.
 companies:
-  # Indian-founded / India-headquartered product and fintech companies
-  - {ats: greenhouse, slug: razorpaysoftwareprivatelimited, name: Razorpay}
-  - {ats: lever,      slug: freshworks,  name: Freshworks}
-  - {ats: ashby,      slug: sarvam,      name: Sarvam AI}
-  - {ats: lever,      slug: drivetrain,  name: Drivetrain}
-  - {ats: lever,      slug: hevodata,    name: Hevo Data}
-  - {ats: lever,      slug: meesho,      name: Meesho}
-  - {ats: ashby,      slug: atlan,       name: Atlan}
-  - {ats: greenhouse, slug: sigmoid,     name: Sigmoid}
-  - {ats: greenhouse, slug: glance,      name: Glance}
-  - {ats: greenhouse, slug: inmobi,      name: InMobi}
-  - {ats: greenhouse, slug: druva,       name: Druva}
-  - {ats: lever,      slug: zeta,        name: Zeta}
-  - {ats: lever,      slug: trackmind,   name: Trackmind}
-  - {ats: lever,      slug: paytm,       name: Paytm}
-  - {ats: lever,      slug: stable-money1, name: Stable Money}
-  - {ats: lever,      slug: brillio-2,   name: Brillio}
-  # Additional India engineering boards; every posting still passes the same India and fresher gates.
-  - {ats: greenhouse, slug: postman,      name: Postman}
-  - {ats: greenhouse, slug: browserstack, name: BrowserStack}
-  - {ats: greenhouse, slug: leadsquared,  name: LeadSquared}
-  - {ats: greenhouse, slug: groww,        name: Groww}
-  - {ats: greenhouse, slug: prodigal,     name: Prodigal}
-  - {ats: greenhouse, slug: observeai,    name: Observe.AI}
-  - {ats: greenhouse, slug: cleoindia,    name: Cleo India}
-  - {ats: greenhouse, slug: nexla,        name: Nexla}
-  - {ats: lever,      slug: cred,         name: CRED}
-  - {ats: lever,      slug: hasura,       name: Hasura}
-  - {ats: lever,      slug: porter,       name: Porter}
+  - {ats: lever, slug: meesho, name: Meesho}
+  - {ats: ashby, slug: sarvam, name: Sarvam AI}
 
-# PhonePe is Indian-headquartered and uses SmartRecruiters rather than one of
-# the three ATS adapters above. It is configured under sources.smartrecruiters
-# in config.yaml.
+# Indian job platforms. These are manual discovery links because the platforms
+# do not publish a documented, public job-search API for third-party consumers.
+# Do not scrape private/internal endpoints. Add an integration only when an
+# official API or an explicitly authorised provider is configured.
+india_job_platforms:
+  - {name: Naukri, url: https://www.naukri.com/}
+  - {name: Foundit, url: https://www.foundit.in/}
+  - {name: Instahyre, url: https://www.instahyre.com/}
+  - {name: Hirist, url: https://www.hirist.com/}
+  - {name: Cutshort, url: https://cutshort.io/}
+  - {name: Internshala, url: https://internshala.com/}
+  - {name: Freshersworld, url: https://www.freshersworld.com/}
+
+# Official career pages of Indian-headquartered employers. These provide
+# additional direct discovery paths where no supported public ATS API exists.
+india_career_pages:
+  - {name: PhonePe, url: https://www.phonepe.com/careers/job-openings/}
+  - {name: Razorpay, url: https://razorpay.com/careers/}
+  - {name: Groww, url: https://groww.in/careers}
+  - {name: Swiggy, url: https://careers.swiggy.in/}
+  - {name: CRED, url: https://careers.cred.club/}
+  - {name: Paytm, url: https://paytm.com/careers/}
+  - {name: Zomato, url: https://www.zomato.com/careers}
+  - {name: Zerodha, url: https://zerodha.com/careers/}
+  - {name: Juspay, url: https://juspay.io/careers}
+  - {name: Porter, url: https://porter.in/careers}
+  - {name: Udaan, url: https://udaan.com/careers}
+  - {name: NoBroker, url: https://www.nobroker.in/careers}
+  - {name: Ather Energy, url: https://www.atherenergy.com/careers}
+  - {name: Meesho, url: https://jobs.lever.co/meesho}
+  - {name: Sarvam AI, url: https://jobs.ashbyhq.com/sarvam}

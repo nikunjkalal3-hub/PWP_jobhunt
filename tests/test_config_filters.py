@@ -21,6 +21,17 @@ def _filters():
     return yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))["filters"]
 
 
+def test_mixed_employer_portals_reject_foreign_and_unknown_companies():
+    cfg = _filters()
+    foreign = _job("Java Developer", description="Java Spring Boot REST APIs")
+    foreign.ats = "jobsforceindia"
+    foreign.company = "Acme Global"
+    indian = _job("Java Developer", description="Java Spring Boot REST APIs")
+    indian.ats = "youth4work"
+    indian.company = "Razorpay Private Limited"
+    assert prefilter([foreign, indian], cfg) == [indian]
+
+
 def test_config_keeps_target_java_and_software_roles():
     cfg = _filters()
     titles = [

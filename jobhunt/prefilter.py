@@ -74,12 +74,25 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     primary_cutoff = now - timedelta(days=float(primary_age)) if primary_age else None
 
     kept: list[Job] = []
-    stats = {"title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0,
+    stats = {"company": 0, "title": 0, "location": 0, "age": 0, "unknown_date": 0, "internship": 0,
              "unpaid": 0, "early_career_fallback": 0, "experience": 0, "relevance": 0}
     samples = {key: [] for key in stats}
     # Per-ATS counts reveal which providers deliver usable India opportunities.
     source_stats: dict[str, dict[str, int]] = {}
     audit_rows: list[dict[str, str]] = []
+    # Mixed-employer Indian portals are constrained to an explicit India-HQ
+    # employer allowlist. Unknown/confidential and foreign employers are dropped.
+    def normalise_employer(value: str) -> str:
+        value = re.sub(
+            r"\b(private limited|pvt\.?\s*ltd\.?|limited|ltd\.?|incorporated|inc\.?)\b",
+            " ", str(value), flags=re.I,
+        )
+        return re.sub(r"[^a-z0-9]", "", value.lower())
+
+    allowed_employers = {
+        normalise_employer(str(name)) for name in cfg.get("india_employers", [])
+    }
+    portal_sources = {"youth4work", "jobsforceindia"}
 
     def reject(reason: str, job: Job) -> None:
         audit_rows.append({
@@ -105,6 +118,11 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})["scanned"] += 1
         title = j.title or ""
         description = j.description or ""
+        if source in portal_sources and allowed_employers:
+            employer = normalise_employer(str(j.company or ""))
+            if employer not in allowed_employers:
+                reject("company", j)
+                continue
         title_match = _any_match(inc, title)
         excluded = bool(exc and _any_match(exc, title))
         # Some genuine graduate/trainee roles have generic titles. Only admit
@@ -241,7 +259,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
 
     print(
         f"  prefilter: {len(jobs)} -> {len(kept)} "
-        f"(dropped title={stats['title']} relevance={stats['relevance']} "
+        f"(dropped company={stats['company']} title={stats['title']} relevance={stats['relevance']} "
         f"experience={stats['experience']} location={stats['location']} "
         f"internship={stats['internship']} unpaid={stats['unpaid']} stale={stats['age']} "
         f"unknown_date={stats['unknown_date']}; "
