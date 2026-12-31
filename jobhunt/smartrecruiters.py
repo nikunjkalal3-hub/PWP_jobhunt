@@ -150,12 +150,13 @@ def fetch_smartrecruiters(companies: list[dict[str, str]],
                 detail_url = str(row.get("ref") or f"{base}/{row['id']}")
                 response = sess.get(detail_url, headers=UA, timeout=TIMEOUT)
                 if response.status_code != 200:
-                    record_response(f"smartrecruiters/{slug}/detail", response.status_code)
+                    record_response(f"smartrecruiters/{slug}", response.status_code)
                     continue
                 detail = response.json()
                 found.append(parse_smartrecruiters(slug, name, row, detail))
                 count += 1
             except Exception as exc:
+                record_health(f"smartrecruiters/{slug}", "failed", type(exc).__name__)
                 print(f"  ! smartrecruiters/{slug}/{row.get('id')} -> {type(exc).__name__}: {exc}")
 
         record_health(f"smartrecruiters/{slug}", "ok" if count else "empty")
