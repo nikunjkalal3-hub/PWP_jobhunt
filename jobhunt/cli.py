@@ -361,11 +361,43 @@ def cmd_run(args) -> int:
             metrics["manual_review"] += 1
         elif status == "eligible":
             metrics["eligible"] += 1
+    # Include configured boards even when they returned zero postings. Without
+    # these rows, an absent source (e.g. PhonePe returning no candidates) is
+    # invisible in the report and can be mistaken for a source that was never run.
+    configured_companies = _cfg(cfg.get("companies_file", "companies.yaml"))
+    health_by_source: dict[str, str] = {}
+    for board in configured_companies.get("companies") or []:
+        source_key = f"{board['ats']}/{board.get('name') or board['slug']}"
+        health_by_source[source_key] = f"{board['ats']}/{board['slug']}"
+        source_metrics.setdefault(source_key, {
+            "fetched": 0, "unique": 0, "passed_filters": 0,
+            "new": 0, "manual_review": 0, "eligible": 0,
+        })
+
+    sr_cfg = (cfg.get("sources", {}) or {}).get("smartrecruiters") or {}
+    for board in sr_cfg.get("companies") or []:
+        source_key = f"smartrecruiters/{board.get('name') or board['slug']}"
+        health_by_source[source_key] = f"smartrecruiters/{board['slug']}"
+        source_metrics.setdefault(source_key, {
+            "fetched": 0, "unique": 0, "passed_filters": 0,
+            "new": 0, "manual_review": 0, "eligible": 0,
+        })
+
+    for source_key, metrics in source_metrics.items():
+        ats = source_key.split("/", 1)[0]
+        health_key = health_by_source.get(
+            source_key,
+            ats if ats in {"youth4work", "jobsforceindia"} else source_key,
+        )
+        status, detail = HEALTH.get(health_key, ("not_reported", ""))
+        metrics["source_status"] = status
+        metrics["source_detail"] = detail
+
     contribution_path = Path(cfg.get("source_contributions_file", "out/source_contributions.csv"))
     contribution_path.parent.mkdir(parents=True, exist_ok=True)
     with contribution_path.open("w", encoding="utf-8", newline="") as handle:
-        fields = ["source", "fetched", "unique", "passed_filters", "new",
-                  "manual_review", "eligible"]
+        fields = ["source", "source_status", "source_detail", "fetched", "unique",
+                  "passed_filters", "new", "manual_review", "eligible"]
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         for source_key, metrics in sorted(

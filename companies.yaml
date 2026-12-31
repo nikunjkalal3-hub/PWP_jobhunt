@@ -5,6 +5,9 @@
 # Supported public endpoints are polled directly. No login, private API,
 # browser automation, or terms-bypassing scraper is used.
 companies:
+  # India-headquartered employers with verified public ATS boards.
+  - {ats: greenhouse, slug: razorpaysoftwareprivatelimited, name: Razorpay}
+  - {ats: lever, slug: dozee, name: Dozee}
   - {ats: lever, slug: meesho, name: Meesho}
   - {ats: ashby, slug: sarvam, name: Sarvam AI}
 

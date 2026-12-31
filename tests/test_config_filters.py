@@ -136,9 +136,10 @@ def test_discovery_queries_cover_java_and_broader_entry_level_titles():
     for source in ("youth4work", "jobsforceindia"):
         queries = {q.lower() for q in config["sources"][source]["queries"]}
         assert {
-            "java", "java developer", "spring boot", "spring boot developer",
-            "backend developer", "backend developer fresher", "software developer",
-            "software developer fresher", "junior developer",
+            "java", "java developer", "java fresher", "junior java developer",
+            "spring boot", "spring boot developer", "backend developer",
+            "backend developer fresher", "software developer", "software developer fresher",
+            "graduate software engineer", "software engineer trainee", "junior developer",
             "associate software engineer", "graduate engineer trainee",
         } <= queries
         assert len(config["sources"][source]["queries"]) == len(queries)

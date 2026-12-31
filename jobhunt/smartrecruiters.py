@@ -1,13 +1,13 @@
 """Public SmartRecruiters Posting API adapter.
 
-Fetches compact posting metadata first, then retrieves full descriptions only
-for recent India/India-remote software roles. No authentication is required for
-public postings.
+Fetches public India postings from explicitly configured employer boards.
+The shared prefilter owns freshness, seniority, experience and role relevance:
+this adapter must not silently discard valid 8–30 day or undated postings.
 """
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 import requests
@@ -17,14 +17,19 @@ from .fetch import Job, strip_html, record_health, record_response
 BASE = "https://api.smartrecruiters.com/v1/companies/{slug}/postings"
 UA = {"User-Agent": "jobhunt/1.0 (personal job search agent)"}
 TIMEOUT = 12
+SEARCH_TERMS = (
+    "Java", "Spring Boot", "Backend", "Software",
+    "Developer", "Engineer", "Graduate", "Trainee", "Associate",
+)
+MAX_PAGES_PER_QUERY = 2
+MAX_DETAIL_POSTINGS = 60
+# This is deliberately a broad discovery hint. The common prefilter performs
+# the actual Java/backend, title and seniority checks using the full JD.
 TITLE_HINT = re.compile(
-    r"\b(java|spring|backend|back[- ]end|software|application)\b.*"
-    r"\b(developer|engineer|programmer)\b|"
-    r"\b(developer|engineer|programmer)\b.*"
-    r"\b(java|spring|backend|back[- ]end|software|application)\b",
+    r"\b(java|spring|backend|back[- ]end|software|application|programmer|"
+    r"developer|engineer|sde|graduate|trainee|associate)\b",
     re.I,
 )
-FRESH_CUTOFF = datetime.now(timezone.utc) - timedelta(days=7)
 
 
 def _date(value: str | None) -> datetime | None:
@@ -39,8 +44,8 @@ def _date(value: str | None) -> datetime | None:
 
 def _india_or_remote(row: dict[str, Any]) -> bool:
     loc = row.get("location") or {}
-    country = str(loc.get("country") or "").lower()
-    city = str(loc.get("city") or "").lower()
+    country = str(loc.get("country") or "").strip().lower()
+    city = str(loc.get("city") or "").strip().lower()
     remote = bool(loc.get("remote"))
     if country in {"in", "india"}:
         return True
@@ -68,12 +73,10 @@ def parse_smartrecruiters(slug: str, company: str, row: dict[str, Any],
     location = ", ".join(x for x in (city, region, country) if x)
     if loc.get("remote"):
         location = f"Remote India {location}".strip()
-    co = detail.get("company") or row.get("company") or {}
-    company_name = co.get("name") if isinstance(co, dict) else None
     return Job(
         job_id=f"smartrecruiters:{slug}:{row.get('id') or detail.get('id')}",
         ats="smartrecruiters",
-        company=str(company_name or company),
+        company=str(company),
         title=str(row.get("name") or detail.get("name") or "").strip(),
         location=location,
         url=str(detail.get("applyUrl") or row.get("jobAdUrl") or row.get("ref") or ""),
@@ -84,7 +87,7 @@ def parse_smartrecruiters(slug: str, company: str, row: dict[str, Any],
 
 def fetch_smartrecruiters(companies: list[dict[str, str]],
                           session: requests.Session | None = None) -> list[Job]:
-    """Fetch fresh, relevant India software roles from configured public boards."""
+    """Fetch India software postings; leave all freshness decisions to prefilter."""
     sess = session or requests
     found: list[Job] = []
     for company in companies:
@@ -92,16 +95,21 @@ def fetch_smartrecruiters(companies: list[dict[str, str]],
         name = str(company.get("name") or slug)
         base = BASE.format(slug=slug)
         rows: dict[str, dict[str, Any]] = {}
-        # Search terms are title/location searches supported by the public API.
-        for query in ("Java", "Backend", "Software Engineer"):
-            offset = 0
-            while offset < 300:
+        request_count = 0
+
+        # Search independently for Java, backend, general software and
+        # early-career wording. De-duplicate by posting ID across queries.
+        for query in SEARCH_TERMS:
+            for page_number in range(MAX_PAGES_PER_QUERY):
+                offset = page_number * 100
                 try:
                     response = sess.get(
-                        base, params={"q": query, "country": "IN",
-                                     "limit": 100, "offset": offset},
-                        headers=UA, timeout=TIMEOUT,
+                        base,
+                        params={"q": query, "country": "IN", "limit": 100, "offset": offset},
+                        headers=UA,
+                        timeout=TIMEOUT,
                     )
+                    request_count += 1
                     if response.status_code != 200:
                         record_response(f"smartrecruiters/{slug}", response.status_code)
                         print(f"  ! smartrecruiters/{slug}/{query} -> HTTP {response.status_code}")
@@ -111,43 +119,50 @@ def fetch_smartrecruiters(companies: list[dict[str, str]],
                     record_health(f"smartrecruiters/{slug}", "failed", type(exc).__name__)
                     print(f"  ! smartrecruiters/{slug}/{query} -> {type(exc).__name__}: {exc}")
                     break
+
                 page = payload.get("content") or []
                 for row in page:
                     if isinstance(row, dict) and row.get("id"):
                         rows[str(row["id"])] = row
                 total = int(payload.get("totalFound") or 0)
                 limit = int(payload.get("limit") or 100)
-                if not page or len(page) < limit:
-                    break
-                offset += limit
-                if offset >= total:
+                if not page or len(page) < limit or offset + limit >= total:
                     break
 
-        record_health(f"smartrecruiters/{slug}", "ok" if rows else "empty")
         candidates = []
         for row in rows.values():
             title = str(row.get("name") or "")
-            posted = _date(row.get("releasedDate"))
-            if not TITLE_HINT.search(title) or not _india_or_remote(row):
-                continue
-            if posted is None or posted < FRESH_CUTOFF:
-                continue
-            candidates.append(row)
+            if TITLE_HINT.search(title) and _india_or_remote(row):
+                candidates.append(row)
+
+        # Prefer dated/newer roles for the bounded detail fetch; keep undated
+        # rows at the end so the shared pipeline can send them to manual review.
+        candidates.sort(
+            key=lambda row: _date(row.get("releasedDate")) or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )
 
         count = 0
-        for row in candidates[:40]:
+        for row in candidates[:MAX_DETAIL_POSTINGS]:
             try:
                 detail_url = str(row.get("ref") or f"{base}/{row['id']}")
                 response = sess.get(detail_url, headers=UA, timeout=TIMEOUT)
                 if response.status_code != 200:
+                    record_response(f"smartrecruiters/{slug}", response.status_code)
                     continue
                 detail = response.json()
-                job = parse_smartrecruiters(slug, name, row, detail)
-                if job.description:
-                    found.append(job)
-                    count += 1
+                found.append(parse_smartrecruiters(slug, name, row, detail))
+                count += 1
             except Exception as exc:
+                record_health(f"smartrecruiters/{slug}", "failed", type(exc).__name__)
                 print(f"  ! smartrecruiters/{slug}/{row.get('id')} -> {type(exc).__name__}: {exc}")
-        print(f"  {name:<28} {count:>4} fresh India software jobs (SmartRecruiters)")
+
+        record_health(f"smartrecruiters/{slug}", "ok" if count else "empty")
+        print(
+            f"  {name:<28} {count:>4} detail jobs "
+            f"(SmartRecruiters; board rows={len(rows)}, India software candidates={len(candidates)}, "
+            f"requests={request_count})"
+        )
+
     unique = {job.job_id: job for job in found}
     return list(unique.values())
