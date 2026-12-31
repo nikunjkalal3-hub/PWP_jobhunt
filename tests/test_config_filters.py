@@ -187,9 +187,15 @@ def test_phonepe_smartrecruiters_slug_uses_public_board_identifier_and_paytm_boa
     assert config["sources"]["smartrecruiters"]["companies"] == [
         {"slug": "PhonePeLimited", "name": "PhonePe"}
     ]
-    assert ("lever", "paytm", "Paytm") in {
+    configured_boards = {
         (row["ats"], row["slug"], row["name"]) for row in companies["companies"]
     }
+    assert {
+        ("lever", "paytm", "Paytm"),
+        ("lever", "cred", "CRED"),
+        ("lever", "fampay", "Fam"),
+        ("greenhouse", "groww", "Groww"),
+    } <= configured_boards
     platforms = {row["name"] for row in companies["india_job_platforms"]}
     assert {"JobHuntt", "CareersAt.Tech"} <= platforms
 
