@@ -78,7 +78,7 @@ def parse_smartrecruiters(slug: str, company: str, row: dict[str, Any],
     return Job(
         job_id=f"smartrecruiters:{slug}:{row.get('id') or detail.get('id')}",
         ats="smartrecruiters",
-        company=str(company_name or company),
+        company=str(company),
         title=str(row.get("name") or detail.get("name") or "").strip(),
         location=location,
         url=str(detail.get("applyUrl") or row.get("jobAdUrl") or row.get("ref") or ""),
