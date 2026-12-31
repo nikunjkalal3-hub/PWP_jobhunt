@@ -69,16 +69,22 @@ def test_smartrecruiters_keeps_14_day_postings_for_shared_manual_review_window()
             return self.payload
 
     class Session:
+        def __init__(self):
+            self.urls = []
+
         def get(self, url, params=None, **kwargs):
+            self.urls.append(url)
             if url.endswith("/postings"):
                 return Response({"content": [row], "totalFound": 1, "limit": 100})
             return Response(detail)
 
+    session = Session()
     jobs = fetch_smartrecruiters(
-        [{"slug": "phonepelimited", "name": "PhonePe"}],
-        session=Session(),
+        [{"slug": "PhonePeLimited", "name": "PhonePe"}],
+        session=session,
     )
 
+    assert session.urls[0].endswith("/companies/PhonePeLimited/postings")
     assert len(jobs) == 1
     assert jobs[0].title == "Java Backend Developer"
     assert jobs[0].posted_at == released

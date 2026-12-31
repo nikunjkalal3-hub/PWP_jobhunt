@@ -127,22 +127,77 @@ def test_only_requested_indian_markets_are_configured():
         "Ahmedabad", "Gandhinagar", "Delhi", "Gurgaon", "Noida",
         "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur",
     }
-    for source in ("youth4work", "jobsforceindia"):
-        assert set(config["sources"][source]["cities"]) == expected
+    assert set(config["sources"]["youth4work"]["cities"]) == expected
 
 
 def test_discovery_queries_cover_java_and_broader_entry_level_titles():
     config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
-    for source in ("youth4work", "jobsforceindia"):
-        queries = {q.lower() for q in config["sources"][source]["queries"]}
-        assert {
-            "java", "java developer", "java fresher", "junior java developer",
-            "spring boot", "spring boot developer", "backend developer",
-            "backend developer fresher", "software developer", "software developer fresher",
-            "graduate software engineer", "software engineer trainee", "junior developer",
-            "associate software engineer", "graduate engineer trainee",
-        } <= queries
-        assert len(config["sources"][source]["queries"]) == len(queries)
+    queries = {q.lower() for q in config["sources"]["youth4work"]["queries"]}
+    assert {
+        "java", "java developer", "spring boot developer", "backend developer",
+        "backend engineer", "software developer", "software engineer",
+        "junior developer", "associate software engineer", "graduate engineer trainee",
+    } <= queries
+    assert len(config["sources"]["youth4work"]["queries"]) == len(queries)
+
+
+def test_verified_indian_employers_from_youth4work_can_reach_manual_review():
+    cfg = _filters()
+    names = [
+        "Input Zero Technologies Pvt Ltd",
+        "MAVEN TECHNOSOFT Pvt Ltd",
+        "Voxvalley Technologies Pvt Ltd",
+        "CODILAR",
+    ]
+    jobs = []
+    for name in names:
+        job = _job(
+            "Java Backend Developer", "Ahmedabad",
+            "Java Spring Boot REST APIs and backend services.",
+        )
+        job.ats = "youth4work"
+        job.company = name
+        jobs.append(job)
+
+    kept = prefilter(jobs, cfg)
+    assert kept == jobs
+    assert all(any("Experience requirement not stated" in flag for flag in job.review_flags)
+               for job in kept)
+
+
+def test_foreign_headquartered_employers_are_not_allowed_from_mixed_portals():
+    cfg = _filters()
+    jobs = []
+    for name in ("InMobi", "Glance", "Drivetrain", "Sigmoid", "Cars24", "Hevo Data"):
+        job = _job("Java Backend Developer", description="Java Spring Boot REST APIs")
+        job.ats = "youth4work"
+        job.company = name
+        jobs.append(job)
+    assert prefilter(jobs, cfg) == []
+
+
+def test_low_quality_confidential_client_feed_is_disabled():
+    config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+    assert config["sources"]["jobsforceindia"]["enabled"] is False
+
+
+def test_phonepe_smartrecruiters_slug_uses_public_board_identifier_and_paytm_board_is_configured():
+    config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+    companies = yaml.safe_load(Path("companies.yaml").read_text(encoding="utf-8"))
+    assert config["sources"]["smartrecruiters"]["companies"] == [
+        {"slug": "PhonePeLimited", "name": "PhonePe"}
+    ]
+    configured_boards = {
+        (row["ats"], row["slug"], row["name"]) for row in companies["companies"]
+    }
+    assert {
+        ("lever", "paytm", "Paytm"),
+        ("lever", "cred", "CRED"),
+        ("lever", "fampay", "Fam"),
+        ("greenhouse", "groww", "Groww"),
+    } <= configured_boards
+    platforms = {row["name"] for row in companies["india_job_platforms"]}
+    assert {"JobHuntt", "CareersAt.Tech"} <= platforms
 
 
 def test_generic_graduate_title_requires_technical_description():

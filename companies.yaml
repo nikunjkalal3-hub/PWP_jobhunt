@@ -10,6 +10,10 @@ companies:
   - {ats: lever, slug: dozee, name: Dozee}
   - {ats: lever, slug: meesho, name: Meesho}
   - {ats: ashby, slug: sarvam, name: Sarvam AI}
+  - {ats: lever, slug: paytm, name: Paytm}
+  - {ats: lever, slug: cred, name: CRED}
+  - {ats: lever, slug: fampay, name: Fam}
+  - {ats: greenhouse, slug: groww, name: Groww}
 
 # Indian job platforms. These are manual discovery links because the platforms
 # do not publish a documented, public job-search API for third-party consumers.
@@ -23,6 +27,8 @@ india_job_platforms:
   - {name: Cutshort, url: https://cutshort.io/}
   - {name: Internshala, url: https://internshala.com/}
   - {name: Freshersworld, url: https://www.freshersworld.com/}
+  - {name: JobHuntt, url: https://www.jobhuntt.in/}
+  - {name: CareersAt.Tech, url: https://careersat.tech/}
 
 # Official career pages of Indian-headquartered employers. These provide
 # additional direct discovery paths where no supported public ATS API exists.
@@ -42,3 +48,4 @@ india_career_pages:
   - {name: Ather Energy, url: https://www.atherenergy.com/careers}
   - {name: Meesho, url: https://jobs.lever.co/meesho}
   - {name: Sarvam AI, url: https://jobs.ashbyhq.com/sarvam}
+  - {name: Maven Technosoft, url: https://www.maventechno.com/careers}
