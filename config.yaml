@@ -79,6 +79,60 @@ filters:
     - lucknow
     - jaipur
 
+  # Only these India-headquartered employers may pass from mixed-employer portals.
+  # Direct ATS boards are already restricted to the Indian employers in companies.yaml.
+  india_employers:
+    - Razorpay
+    - PhonePe
+    - Meesho
+    - Sarvam AI
+    - Groww
+    - CRED
+    - Paytm
+    - Porter
+    - Swiggy
+    - Zomato
+    - Zerodha
+    - Juspay
+    - Udaan
+    - NoBroker
+    - Navi
+    - Ather Energy
+    - Ola Electric
+    - Urban Company
+    - Dream11
+    - MakeMyTrip
+    - Policybazaar
+    - Pine Labs
+    - BharatPe
+    - Delhivery
+    - Lenskart
+    - CarDekho
+    - Cars24
+    - Unacademy
+    - ShareChat
+    - InMobi
+    - Glance
+    - Sigmoid
+    - Drivetrain
+    - Stable Money
+    - LeadSquared
+    - Tata Consultancy Services
+    - Infosys
+    - Wipro
+    - HCLTech
+    - Tech Mahindra
+    - LTIMindtree
+    - Persistent Systems
+    - Coforge
+    - Mphasis
+    - KPIT
+    - Zensar
+    - Birlasoft
+    - Hexaware
+    - Sonata Software
+    - Tata Elxsi
+    - Zoho
   allow_remote: true
   require_java_backend_relevance: true
   primary_age_days: 1
