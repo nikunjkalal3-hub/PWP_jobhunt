@@ -134,6 +134,27 @@ python -m jobhunt run --no-draft         # screen only, skip the expensive pass
 
 ---
 
+## India-only discovery sources
+
+The active automated employer boards are restricted to India-headquartered
+companies. Mixed-employer portal results from Youth4Work and JobsForce India
+must also match the explicit `filters.india_employers` allowlist; foreign,
+unknown and confidential-client employers are rejected rather than silently
+entering the digest.
+
+`companies.yaml` also keeps a directory of Indian hiring platforms and
+official Indian-company career pages for direct checks. Naukri, Foundit,
+Instahyre, Hirist, Cutshort, Internshala and Freshersworld do not provide a
+documented public job-search API for this project to call. The project does
+not scrape private endpoints or bypass their controls. These portals are
+therefore direct manual discovery links, not falsely represented as automated
+feeds. Only add automated ingestion when an official API or an explicitly
+authorised provider is available.
+
+Foreign-headquartered employer boards (including Postman, BrowserStack,
+Druva, Freshworks, Hasura, Nexla and others) are not active sources. India
+location alone does not make a foreign employer an India-based company.
+
 ## Additional India engineering boards
 
 The configured public ATS sources also include Hevo Data (`hevodata`), Meesho (`meesho`), Atlan (`atlan`), Sigmoid (`sigmoid`) and Glance (`glance`). These are fetched from their public Lever, Ashby or Greenhouse boards; the normal title, India-location and freshness filters still apply.
