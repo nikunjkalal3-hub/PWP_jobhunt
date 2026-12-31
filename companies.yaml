@@ -32,6 +32,18 @@ companies:
   - {ats: lever,      slug: paytm,       name: Paytm}
   - {ats: lever,      slug: stable-money1, name: Stable Money}
   - {ats: lever,      slug: brillio-2,   name: Brillio}
+  # Additional India engineering boards; every posting still passes the same India and fresher gates.
+  - {ats: greenhouse, slug: postman,      name: Postman}
+  - {ats: greenhouse, slug: browserstack, name: BrowserStack}
+  - {ats: greenhouse, slug: leadsquared,  name: LeadSquared}
+  - {ats: greenhouse, slug: groww,        name: Groww}
+  - {ats: greenhouse, slug: prodigal,     name: Prodigal}
+  - {ats: greenhouse, slug: observeai,    name: Observe.AI}
+  - {ats: greenhouse, slug: cleoindia,    name: Cleo India}
+  - {ats: greenhouse, slug: nexla,        name: Nexla}
+  - {ats: lever,      slug: cred,         name: CRED}
+  - {ats: lever,      slug: hasura,       name: Hasura}
+  - {ats: lever,      slug: porter,       name: Porter}
 
 # PhonePe is Indian-headquartered and uses SmartRecruiters rather than one of
 # the three ATS adapters above. It is configured under sources.smartrecruiters
