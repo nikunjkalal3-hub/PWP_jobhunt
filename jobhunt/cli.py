@@ -193,7 +193,7 @@ def cmd_verify_sources(args) -> int:
             "",
         )
         breakdown = re.search(
-            r"dropped title=(\d+) relevance=(\d+) experience=(\d+) "
+            r"dropped company=(\d+) title=(\d+) relevance=(\d+) experience=(\d+) "
             r"location=(\d+) internship=(\d+) unpaid=(\d+) "
             r"stale=(\d+) unknown_date=(\d+)",
             summary,
