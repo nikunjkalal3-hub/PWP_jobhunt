@@ -26,8 +26,8 @@ MAX_DETAIL_POSTINGS = 60
 # This is deliberately a broad discovery hint. The common prefilter performs
 # the actual Java/backend, title and seniority checks using the full JD.
 TITLE_HINT = re.compile(
-    r"\\b(java|spring|backend|back[- ]end|software|application|programmer|"
-    r"developer|engineer|sde|graduate|trainee|associate)\\b",
+    r"\b(java|spring|backend|back[- ]end|software|application|programmer|"
+    r"developer|engineer|sde|graduate|trainee|associate)\b",
     re.I,
 )
 
