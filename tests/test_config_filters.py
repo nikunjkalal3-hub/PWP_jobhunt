@@ -122,7 +122,7 @@ def test_discovery_queries_cover_java_and_broader_entry_level_titles():
         queries = {q.lower() for q in config["sources"][source]["queries"]}
         assert queries == {
             "java", "spring boot", "backend developer", "software developer",
-            "associate software engineer", "graduate engineer trainee",
+            "junior developer", "associate software engineer", "graduate engineer trainee",
             "programmer analyst",
         }
         assert len(config["sources"][source]["queries"]) == len(queries)
@@ -268,3 +268,30 @@ def test_remote_india_paid_internships_are_discovered_in_source_config():
                 "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur"}
     assert set(config["sources"]["youth4work"]["internship_cities"]) == expected
     assert set(config["filters"]["internship_locations"]) >= {x.lower() for x in expected}
+
+
+def test_requested_junior_titles_are_discovered_without_weakening_java_backend_gate():
+    cfg = _filters()
+    titles = [
+        "Junior Developer", "Associate Software Engineer",
+        "Graduate Engineer Trainee", "Software Developer",
+        "Java Developer", "Backend Developer",
+    ]
+    jobs = [_job(title, description="Develop Java Spring Boot backend services and REST APIs.")
+            for title in titles]
+    assert [job.title for job in prefilter(jobs, cfg)] == titles
+
+
+def test_qa_backend_roles_are_manual_review_and_not_primary_java_recommendations():
+    cfg = _filters()
+    qa = _job("QA Engineer - Backend Automation",
+              description="Test Java Spring Boot backend services and REST APIs.")
+    kept = prefilter([qa], cfg)
+    assert kept == [qa]
+    assert any("Adjacent QA/testing role" in flag for flag in qa.review_flags)
+
+
+def test_non_java_general_software_role_does_not_enter_java_backend_track():
+    cfg = _filters()
+    general = _job("Software Developer", description="Build React and Node.js web applications.")
+    assert prefilter([general], cfg) == []
