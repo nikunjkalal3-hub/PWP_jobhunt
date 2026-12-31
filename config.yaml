@@ -83,6 +83,7 @@ filters:
   # Direct ATS boards are already restricted to the Indian employers in companies.yaml.
   india_employers:
     - Razorpay
+    - Dozee
     - PhonePe
     - Meesho
     - Sarvam AI
@@ -161,7 +162,7 @@ sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java", "Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
+    queries: ["Java", "Java Developer", "Java Fresher", "Junior Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Graduate Software Engineer", "Software Engineer Trainee", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
     internship_queries: ["Java", "Spring Boot"]
     include_remote: true
     cities:
@@ -192,7 +193,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
-    queries: ["Java", "Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
+    queries: ["Java", "Java Developer", "Java Fresher", "Junior Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Graduate Software Engineer", "Software Engineer Trainee", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
     include_remote: true
     cities:
       - Ahmedabad
