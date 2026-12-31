@@ -61,7 +61,7 @@ def _description(detail: dict[str, Any]) -> str:
         value = section.get("text") if isinstance(section, dict) else section
         if value:
             parts.append(strip_html(str(value)))
-    return "\\n\\n".join(p for p in parts if p).strip()
+    return "\n\n".join(p for p in parts if p).strip()
 
 
 def parse_smartrecruiters(slug: str, company: str, row: dict[str, Any],
@@ -73,8 +73,6 @@ def parse_smartrecruiters(slug: str, company: str, row: dict[str, Any],
     location = ", ".join(x for x in (city, region, country) if x)
     if loc.get("remote"):
         location = f"Remote India {location}".strip()
-    co = detail.get("company") or row.get("company") or {}
-    company_name = co.get("name") if isinstance(co, dict) else None
     return Job(
         job_id=f"smartrecruiters:{slug}:{row.get('id') or detail.get('id')}",
         ats="smartrecruiters",
