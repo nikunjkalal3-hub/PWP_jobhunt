@@ -375,8 +375,8 @@
  },
  {
   "id": "no_date",
-  "expected": "rejected",
-  "why": "freshness cannot be shown",
+  "expected": "review",
+  "why": "unknown publication date is retained for manual review",
   "title": "Java Developer",
   "description": "Freshers welcome. Build REST APIs and backend services with Java, Spring Boot, Hibernate and PostgreSQL.",
   "location": "Ahmedabad, Gujarat",

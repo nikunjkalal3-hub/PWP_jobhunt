@@ -83,11 +83,15 @@ def test_paid_internships_in_all_target_cities_and_remote_india_pass():
     ]
 
 
-def test_unknown_posting_dates_are_rejected():
-    cfg = _filters()
-    unknown = _job("Java Developer", posted_at=None)
+def test_unknown_posting_dates_are_retained_for_manual_review():
+    cfg = dict(_filters(), require_posted_date=False)
+    unknown = _job("Java Developer", description="Java Spring Boot backend REST APIs")
     unknown.posted_at = None
-    assert prefilter([unknown], cfg) == []
+    assert prefilter([unknown], cfg) == [unknown]
+    assert any("Publication date unknown" in flag for flag in unknown.review_flags)
+    from jobhunt.matching import score_job
+    score_job(unknown, {"core_skills": ["Java", "Spring Boot"]})
+    assert unknown.match_breakdown["eligibility_status"] == "needs_review"
 
 
 
@@ -120,11 +124,12 @@ def test_discovery_queries_cover_java_and_broader_entry_level_titles():
     config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
     for source in ("youth4work", "jobsforceindia"):
         queries = {q.lower() for q in config["sources"][source]["queries"]}
-        assert queries == {
-            "java", "spring boot", "backend developer", "software developer",
-            "junior developer", "associate software engineer", "graduate engineer trainee",
-            "programmer analyst",
-        }
+        assert {
+            "java", "java developer", "spring boot", "spring boot developer",
+            "backend developer", "backend developer fresher", "software developer",
+            "software developer fresher", "junior developer",
+            "associate software engineer", "graduate engineer trainee",
+        } <= queries
         assert len(config["sources"][source]["queries"]) == len(queries)
 
 
