@@ -255,6 +255,8 @@ def cmd_run(args) -> int:
         print("no postings fetched — check the slugs in companies.yaml")
         return 1
 
+    fetched_jobs = list(jobs)
+
     # ---- 2. prefilter + dedupe (deterministic, free, no LLM)
     print("\n[2/5] filtering")
     jobs = prefilter(jobs, filters)
@@ -330,6 +332,47 @@ def cmd_run(args) -> int:
                     if (j.match_breakdown or {}).get("eligibility_status") == status)
         for status in ("eligible", "needs_review", "ineligible")
     }
+
+    # Source contribution report: distinguish volume from genuinely new,
+    # filter-passing opportunities. Company + ATS is the unit of measurement.
+    source_metrics: dict[str, dict[str, int]] = {}
+    unique_by_source: dict[str, set[str]] = {}
+    for job in fetched_jobs:
+        source_key = f"{job.ats}/{job.company or 'unknown'}"
+        metrics = source_metrics.setdefault(source_key, {
+            "fetched": 0, "unique": 0, "passed_filters": 0,
+            "new": 0, "manual_review": 0, "eligible": 0,
+        })
+        metrics["fetched"] += 1
+        unique_by_source.setdefault(source_key, set()).add(job.job_id)
+    for source_key, ids in unique_by_source.items():
+        source_metrics[source_key]["unique"] = len(ids)
+    for job in filtered_jobs:
+        source_key = f"{job.ats}/{job.company or 'unknown'}"
+        metrics = source_metrics.setdefault(source_key, {
+            "fetched": 0, "unique": 0, "passed_filters": 0,
+            "new": 0, "manual_review": 0, "eligible": 0,
+        })
+        metrics["passed_filters"] += 1
+        if job.job_id in new_ids:
+            metrics["new"] += 1
+        status = (job.match_breakdown or {}).get("eligibility_status")
+        if status == "needs_review":
+            metrics["manual_review"] += 1
+        elif status == "eligible":
+            metrics["eligible"] += 1
+    contribution_path = Path(cfg.get("source_contributions_file", "out/source_contributions.csv"))
+    contribution_path.parent.mkdir(parents=True, exist_ok=True)
+    with contribution_path.open("w", encoding="utf-8", newline="") as handle:
+        fields = ["source", "fetched", "unique", "passed_filters", "new",
+                  "manual_review", "eligible"]
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        for source_key, metrics in sorted(
+            source_metrics.items(), key=lambda item: (-item[1]["new"], -item[1]["passed_filters"], item[0])
+        ):
+            writer.writerow({"source": source_key, **metrics})
+    print(f"  source contribution report: {contribution_path} ({len(source_metrics)} company sources)")
     print(
         f"  eligibility breakdown: eligible={eligibility_counts['eligible']}, "
         f"manual_review={eligibility_counts['needs_review']}, "
