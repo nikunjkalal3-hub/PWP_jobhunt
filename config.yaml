@@ -85,7 +85,7 @@ filters:
   max_age_days: 7
   # Older relevant roles are never auto-recommended; retain up to 30 days for manual availability checks.
   review_age_days: 30
-  require_posted_date: true
+  require_posted_date: false
   audit_file: out/filter_audit.csv
 pipeline_audit_file: out/pipeline_audit.csv
 source_contributions_file: out/source_contributions.csv
@@ -138,7 +138,7 @@ sources:
   jobsforceindia:
     enabled: true
     query: Java
-    queries: ["Java", "Spring Boot", "Backend Developer", "Software Developer", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee", "Programmer Analyst"]
+    queries: ["Java", "Java Developer", "Spring Boot", "Spring Boot Developer", "Backend Developer", "Backend Developer Fresher", "Software Developer", "Software Developer Fresher", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
     include_remote: true
     cities:
       - Ahmedabad
