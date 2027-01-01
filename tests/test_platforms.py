@@ -271,3 +271,68 @@ def test_youth4work_query_provenance_is_preserved_on_fetched_jobs(monkeypatch):
     )
     assert len(jobs) == 1
     assert jobs[0].source_query == "Java Developer"
+
+
+def test_youth4work_searches_are_bounded_and_request_fresher_filter(monkeypatch):
+    from jobhunt import fetch as fetch_mod
+
+    monkeypatch.setattr(fetch_mod.time, "sleep", lambda _seconds: None)
+    calls = []
+
+    class Response:
+        status_code = 200
+        def json(self):
+            return {"results": []}
+
+    class Session:
+        def post(self, url, **kwargs):
+            calls.append((url, kwargs))
+            return Response()
+
+    jobs = fetch_mod.fetch_youth4work(
+        cities=["Ahmedabad", "Gandhinagar"],
+        queries=["Java Developer", "Spring Boot"],
+        include_remote=True,
+        session=Session(),
+        max_requests=2,
+        request_interval=1.05,
+        experience=0,
+    )
+    assert jobs == []
+    assert len(calls) == 2
+    assert [call[1]["json"]["city"] for call in calls] == [
+        "Ahmedabad", "Ahmedabad"
+    ]
+    assert [call[1]["json"]["query"] for call in calls] == [
+        "Java Developer", "Spring Boot"
+    ]
+    assert all(call[1]["json"]["experience"] == 0 for call in calls)
+    assert all(call[1]["json"]["type"] == "full-time" for call in calls)
+
+
+def test_youth4work_query_provenance_is_preserved_on_fetched_jobs(monkeypatch):
+    from jobhunt import fetch as fetch_mod
+
+    monkeypatch.setattr(fetch_mod.time, "sleep", lambda _seconds: None)
+
+    class Response:
+        status_code = 200
+        def json(self):
+            return {"results": [{
+                "id": 765432, "title": "Java Backend Developer",
+                "company": "Example India", "city": "Ahmedabad",
+                "experienceYears": 0, "skills": ["Java", "Spring Boot"],
+                "posted": "2027-01-01", "url": "https://example.in/jobs/765432",
+                "description": "Build Java Spring Boot REST APIs",
+            }]}
+
+    class Session:
+        def post(self, url, **kwargs):
+            return Response()
+
+    jobs = fetch_mod.fetch_youth4work(
+        cities=["Ahmedabad"], queries=["Java Developer"],
+        include_remote=False, session=Session(), max_requests=1,
+    )
+    assert len(jobs) == 1
+    assert jobs[0].source_query == "Java Developer"
