@@ -107,3 +107,52 @@ def test_platform_search_budget_and_queries_are_configured_for_india():
         assert "India" in source["locations"]
         assert "Java Developer" in source["queries"]
         assert "Spring Boot" in source["queries"]
+
+def test_adzuna_request_budget_is_bounded(monkeypatch):
+    monkeypatch.setenv("ADZUNA_APP_ID", "test-id")
+    monkeypatch.setenv("ADZUNA_APP_KEY", "test-key")
+    HEALTH.clear()
+
+    class Response:
+        status_code = 200
+        def json(self):
+            return {"results": []}
+
+    class Session:
+        def __init__(self):
+            self.calls = []
+        def get(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            return Response()
+
+    session = Session()
+    config = {
+        "enabled": True, "queries": [f"query-{i}" for i in range(10)],
+        "locations": [f"city-{i}" for i in range(10)], "max_requests": 500,
+    }
+    assert platforms.fetch_adzuna(config, session=session) == []
+    assert len(session.calls) == 60
+
+
+def test_aggregator_listings_are_limited_to_known_indian_employers_and_manual_review():
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat()
+    foreign = Job(
+        "adzuna:1", "adzuna", "Acme Global", "Java Developer", "Ahmedabad",
+        "https://example.com/1", "Java Spring Boot REST APIs", now,
+        review_flags=["Aggregator snippet only; verify full employer posting and requirements"],
+    )
+    indian = Job(
+        "jooble:2", "jooble", "Tata Consultancy Services", "Java Developer", "Ahmedabad",
+        "https://example.com/2", "Java Spring Boot REST APIs", now,
+        review_flags=["Aggregator snippet only; verify full employer posting and requirements"],
+    )
+    cfg = {
+        "include_titles": [r"\\bjava\\b.*\\bdeveloper\\b"],
+        "exclude_titles": [], "locations": ["ahmedabad"],
+        "india_employers": ["Tata Consultancy Services"],
+        "require_java_backend_relevance": True, "max_age_days": 7,
+    }
+    kept = prefilter([foreign, indian], cfg)
+    assert [job.job_id for job in kept] == ["jooble:2"]
+    assert any("Aggregator snippet only" in flag for flag in kept[0].review_flags)
