@@ -235,9 +235,8 @@ def cmd_run(args) -> int:
         jobs = fetch_all_mock()
     else:
         companies = _cfg(cfg.get("companies_file", "companies.yaml")).get("companies") or []
-        if not companies:
-            print("companies.yaml has no entries")
-            return 1
+        # Direct employer ATS boards are supplemental; platform APIs and
+        # authorised portal feeds must work even with an empty company list.
         jobs = fetch_all(companies, sources=cfg.get("sources", {}))
         sr_cfg = (cfg.get("sources", {}) or {}).get("smartrecruiters") or {}
         if sr_cfg.get("enabled", False):
@@ -418,7 +417,7 @@ def cmd_run(args) -> int:
             source_metrics.items(), key=lambda item: (-item[1]["new"], -item[1]["passed_filters"], item[0])
         ):
             writer.writerow({"source": source_key, **metrics})
-    print(f"  source contribution report: {contribution_path} ({len(source_metrics)} company sources)")
+    print(f"  source contribution report: {contribution_path} ({len(source_metrics)} sources)")
     print(
         f"  eligibility breakdown: eligible={eligibility_counts['eligible']}, "
         f"manual_review={eligibility_counts['needs_review']}, "
