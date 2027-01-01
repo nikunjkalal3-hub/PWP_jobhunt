@@ -201,3 +201,16 @@ sources:
     enabled: true
     companies:
       - {slug: PhonePeLimited, name: PhonePe}
+  # Broad Indian job aggregators. Credentials are GitHub Actions secrets.
+  adzuna:
+    enabled: true
+    max_requests: 60
+    results_per_page: 50
+    queries: ["Java Developer", "Spring Boot", "Backend Developer", "Software Developer", "Graduate Engineer Trainee"]
+    locations: ["Ahmedabad", "Gandhinagar", "Delhi", "Gurgaon", "Noida", "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur", "India"]
+  jooble:
+    enabled: true
+    max_requests: 60
+    results_per_page: 20
+    queries: ["Java Developer", "Spring Boot", "Backend Developer", "Software Developer", "Graduate Engineer Trainee"]
+    locations: ["Ahmedabad", "Gandhinagar", "Delhi", "Gurgaon", "Noida", "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur", "India"]
