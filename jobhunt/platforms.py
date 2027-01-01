@@ -93,7 +93,7 @@ def fetch_adzuna(config: dict, session: requests.Session | None = None) -> list[
 
     sess = session or requests
     pairs = _search_pairs(config)
-    limit = max(1, int(config.get("max_requests", 60)))
+    limit = min(60, max(1, int(config.get("max_requests", 60))))
     jobs: list[Job] = []
     for location, query in pairs[:limit]:
         try:
