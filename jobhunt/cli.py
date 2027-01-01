@@ -388,7 +388,7 @@ def cmd_run(args) -> int:
         })
 
     for platform in ("adzuna", "jooble"):
-        if (cfg.get("sources", {}).get(platform) or {}).get("enabled", False):
+        if platform in (cfg.get("sources", {}) or {}):
             source_key = f"{platform}/{platform.title()} India"
             health_by_source[source_key] = platform
             source_metrics.setdefault(source_key, {
