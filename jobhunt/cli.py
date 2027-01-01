@@ -22,6 +22,7 @@ from . import digest as digest_mod
 from .apply import run_assisted_application
 from . import llm, mailer
 from .fetch import HEALTH, fetch_all, fetch_board
+from .platforms import fetch_platforms
 from .smartrecruiters import fetch_smartrecruiters
 from .workday import fetch_workday
 from .oracle import fetch_oracle
@@ -250,6 +251,10 @@ def cmd_run(args) -> int:
         if oracle_cfg.get("enabled", False):
             jobs.extend(fetch_oracle(list(oracle_cfg.get("boards") or [])))
             jobs = list({job.job_id: job for job in jobs}.values())
+        # Search India-wide job aggregators after direct ATS feeds. Each result
+        # retains platform attribution, employer and original application URL.
+        jobs.extend(fetch_platforms(cfg.get("sources", {})))
+        jobs = list({job.job_id: job for job in jobs}.values())
     scanned = len(jobs)
     if not scanned:
         print("no postings fetched — check the slugs in companies.yaml")
@@ -383,11 +388,20 @@ def cmd_run(args) -> int:
             "new": 0, "manual_review": 0, "eligible": 0,
         })
 
+    for platform in ("adzuna", "jooble"):
+        if (cfg.get("sources", {}).get(platform) or {}).get("enabled", False):
+            source_key = f"{platform}/{platform.title()} India"
+            health_by_source[source_key] = platform
+            source_metrics.setdefault(source_key, {
+                "fetched": 0, "unique": 0, "passed_filters": 0,
+                "new": 0, "manual_review": 0, "eligible": 0,
+            })
+
     for source_key, metrics in source_metrics.items():
         ats = source_key.split("/", 1)[0]
         health_key = health_by_source.get(
             source_key,
-            ats if ats in {"youth4work", "jobsforceindia"} else source_key,
+            ats if ats in {"youth4work", "jobsforceindia", "adzuna", "jooble"} else source_key,
         )
         status, detail = HEALTH.get(health_key, ("not_reported", ""))
         metrics["source_status"] = status
