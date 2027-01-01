@@ -341,7 +341,10 @@ def cmd_run(args) -> int:
     source_metrics: dict[str, dict[str, int]] = {}
     unique_by_source: dict[str, set[str]] = {}
     for job in fetched_jobs:
-        source_key = job.ats if job.ats in {"adzuna", "jooble"} else f"{job.ats}/{job.company}"
+        source_key = (
+            job.ats if job.ats in {"adzuna", "jooble", "youth4work"}
+            else f"{job.ats}/{job.company}"
+        )
         metrics = source_metrics.setdefault(source_key, {
             "fetched": 0, "unique": 0, "passed_filters": 0,
             "new": 0, "manual_review": 0, "eligible": 0,
@@ -351,7 +354,10 @@ def cmd_run(args) -> int:
     for source_key, ids in unique_by_source.items():
         source_metrics[source_key]["unique"] = len(ids)
     for job in filtered_jobs:
-        source_key = job.ats if job.ats in {"adzuna", "jooble"} else f"{job.ats}/{job.company}"
+        source_key = (
+            job.ats if job.ats in {"adzuna", "jooble", "youth4work"}
+            else f"{job.ats}/{job.company}"
+        )
         metrics = source_metrics.setdefault(source_key, {
             "fetched": 0, "unique": 0, "passed_filters": 0,
             "new": 0, "manual_review": 0, "eligible": 0,
@@ -364,6 +370,35 @@ def cmd_run(args) -> int:
             metrics["manual_review"] += 1
         elif status == "eligible":
             metrics["eligible"] += 1
+    # Query-level Youth4work yield: these rows expose which exact search terms
+    # generate unique, filter-passing and genuinely new postings.
+    for job in fetched_jobs:
+        if job.ats != "youth4work" or not job.source_query:
+            continue
+        source_key = f"youth4work/query:{job.source_query}"
+        metrics = source_metrics.setdefault(source_key, {
+            "fetched": 0, "unique": 0, "passed_filters": 0,
+            "new": 0, "manual_review": 0, "eligible": 0,
+        })
+        metrics["fetched"] += 1
+        unique_by_source.setdefault(source_key, set()).add(job.job_id)
+    for source_key, ids in unique_by_source.items():
+        if source_key.startswith("youth4work/query:"):
+            source_metrics[source_key]["unique"] = len(ids)
+    for job in filtered_jobs:
+        if job.ats != "youth4work" or not job.source_query:
+            continue
+        source_key = f"youth4work/query:{job.source_query}"
+        metrics = source_metrics[source_key]
+        metrics["passed_filters"] += 1
+        if job.job_id in new_ids:
+            metrics["new"] += 1
+        status = (job.match_breakdown or {}).get("eligibility_status")
+        if status == "needs_review":
+            metrics["manual_review"] += 1
+        elif status == "eligible":
+            metrics["eligible"] += 1
+
     # Include configured boards even when they returned zero postings. Without
     # these rows, an absent source (e.g. PhonePe returning no candidates) is
     # invisible in the report and can be mistaken for a source that was never run.

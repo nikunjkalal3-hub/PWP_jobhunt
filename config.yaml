@@ -163,8 +163,12 @@ sources:
   youth4work:
     enabled: true
     query: Java
-    queries: ["Java", "Java Developer", "Spring Boot Developer", "Backend Developer", "Backend Engineer", "Software Developer", "Software Engineer", "Junior Developer", "Associate Software Engineer", "Graduate Engineer Trainee"]
-    internship_queries: ["Java", "Spring Boot"]
+    # Keep the request budget focused on Java/backend searches with measurable yield.
+    queries: ["Java Developer", "Spring Boot", "Backend Developer", "Software Developer"]
+    internship_queries: ["Java"]
+    experience: 0
+    max_requests: 60
+    request_interval_seconds: 1.05
     include_remote: true
     cities:
       - Ahmedabad
