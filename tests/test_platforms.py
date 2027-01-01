@@ -148,7 +148,7 @@ def test_aggregator_listings_are_limited_to_known_indian_employers_and_manual_re
         review_flags=["Aggregator snippet only; verify full employer posting and requirements"],
     )
     cfg = {
-        "include_titles": [r"\\bjava\\b.*\\bdeveloper\\b"],
+        "include_titles": [r"\bjava\b.*\bdeveloper\b"],
         "exclude_titles": [], "locations": ["ahmedabad"],
         "india_employers": ["Tata Consultancy Services"],
         "require_java_backend_relevance": True, "max_age_days": 7,
