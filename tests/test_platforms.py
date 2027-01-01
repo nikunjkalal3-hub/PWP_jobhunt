@@ -94,3 +94,17 @@ def test_jooble_request_budget_never_exceeds_documented_free_tier(monkeypatch):
     assert jobs == []
     assert len(session.calls) == 4
     assert all("in.jooble.org/api/test-key" in url for url, _ in session.calls)
+
+def test_platform_search_budget_and_queries_are_configured_for_india():
+    import yaml
+    from pathlib import Path
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "config.yaml").read_text())
+    for name in ("adzuna", "jooble"):
+        source = cfg["sources"][name]
+        assert source["enabled"] is True
+        assert source["max_requests"] <= 60
+        assert "Ahmedabad" in source["locations"]
+        assert "Gandhinagar" in source["locations"]
+        assert "India" in source["locations"]
+        assert "Java Developer" in source["queries"]
+        assert "Spring Boot" in source["queries"]
