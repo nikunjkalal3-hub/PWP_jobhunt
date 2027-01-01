@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from jobhunt import platforms
-from jobhunt.fetch import HEALTH
+from jobhunt.fetch import HEALTH, Job
+from jobhunt.prefilter import prefilter
 
 
 def test_parse_adzuna_preserves_employer_and_application_url():
