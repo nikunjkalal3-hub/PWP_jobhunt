@@ -199,3 +199,10 @@ def test_jooble_stops_searching_after_quota_error(monkeypatch):
     assert platforms.fetch_jooble(config, session=session) == []
     assert session.calls == 1
     assert HEALTH["jooble"][0] == "rate_limited"
+
+def test_source_health_can_recover_from_disabled_state():
+    from jobhunt.fetch import record_health
+    HEALTH.clear()
+    HEALTH["adzuna"] = ("disabled", "missing credentials")
+    record_health("adzuna", "ok", "connected")
+    assert HEALTH["adzuna"] == ("ok", "connected")
