@@ -49,6 +49,7 @@ def parse_adzuna(body: Any) -> list[Job]:
             description=str(row.get("description") or "").strip(),
             posted_at=row.get("created"),
             salary=salary,
+            review_flags=["Aggregator snippet only; verify full employer posting and requirements"],
         ))
     return jobs
 
@@ -70,6 +71,7 @@ def parse_jooble(body: Any) -> list[Job]:
             description=str(row.get("snippet") or "").strip(),
             posted_at=row.get("updated"),
             salary=str(row.get("salary") or "").strip() or None,
+            review_flags=["Aggregator snippet only; verify full employer posting and requirements"],
         ))
     return jobs
 
