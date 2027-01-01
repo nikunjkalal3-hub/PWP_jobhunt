@@ -138,7 +138,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         if early_technical:
             stats["early_career_fallback"] += 1
 
-        review: list[str] = []
+        review: list[str] = list(j.review_flags or [])
         if QA_TITLE_RE.search(title):
             review.append("Adjacent QA/testing role — review separately from Java/backend roles")
         combined = f"{title}\n{description}"
