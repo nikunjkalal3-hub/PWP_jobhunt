@@ -337,7 +337,7 @@ def cmd_run(args) -> int:
     }
 
     # Source contribution report: distinguish volume from genuinely new,
-    # filter-passing opportunities. Company + ATS is the unit of measurement.
+    # filter-passing opportunities. Aggregators are grouped by platform; other feeds by employer + ATS.
     source_metrics: dict[str, dict[str, int]] = {}
     unique_by_source: dict[str, set[str]] = {}
     for job in fetched_jobs:
