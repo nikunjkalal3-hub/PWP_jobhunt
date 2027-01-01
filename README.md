@@ -69,7 +69,8 @@ Companies migrate between ATS vendors and slugs go dead. A dead slug prints an
 HTTP status and returns nothing; it never kills the run. Watch the per-board
 counts on stdout: a board reporting 0 every day is a slug that needs fixing.
 
-Platform integrations are the main discovery path. Add employer boards only\nwhen there is a specific reason; do not grow a long hand-maintained company list.
+Platform integrations are the main discovery path. Add employer boards only
+when there is a specific reason; do not grow a long hand-maintained company list.
 
 **Platform-first discovery:** the pipeline now searches India-wide
 Adzuna and Jooble job aggregators in addition to a small set of verified Indian
