@@ -53,7 +53,7 @@ Open `out/digest.html` in a browser. That's the email you'd have received.
 
 ## Set it up for real
 
-### 1. Point it at companies you'd actually join
+### 1. Configure job-platform discovery
 
 Edit `companies.yaml`. The slug is the last path segment of a company's public
 careers board:
@@ -69,7 +69,7 @@ Companies migrate between ATS vendors and slugs go dead. A dead slug prints an
 HTTP status and returns nothing; it never kills the run. Watch the per-board
 counts on stdout: a board reporting 0 every day is a slug that needs fixing.
 
-Start with 10–15 companies. A list of 200 is mostly noise.
+Platform integrations are the main discovery path. Add employer boards only\nwhen there is a specific reason; do not grow a long hand-maintained company list.
 
 **Platform-first discovery:** the pipeline now searches India-wide
 Adzuna and Jooble job aggregators in addition to a small set of verified Indian
