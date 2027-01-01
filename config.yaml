@@ -165,7 +165,7 @@ sources:
     query: Java
     # Keep the request budget focused on Java/backend searches with measurable yield.
     queries: ["Java Developer", "Spring Boot", "Backend Developer", "Software Developer"]
-    internship_queries: ["Java", "Spring Boot"]
+    internship_queries: ["Java"]
     experience: 0
     max_requests: 60
     request_interval_seconds: 1.05
