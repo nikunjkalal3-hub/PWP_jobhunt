@@ -71,11 +71,23 @@ counts on stdout: a board reporting 0 every day is a slug that needs fixing.
 
 Start with 10–15 companies. A list of 200 is mostly noise.
 
-**No automated LinkedIn or Naukri scraping.** Naukri, Foundit, Instahyre,
-Hirist, Cutshort, Internshala and Freshersworld are listed as manual discovery
-platforms in `companies.yaml`. They do not expose a documented public job-search
-API for this project; use their official sites directly. The ATS endpoints above
-are documented, unauthenticated, and intended to be read.
+**Platform-first discovery:** the pipeline now searches India-wide
+Adzuna and Jooble job aggregators in addition to a small set of verified Indian
+employer ATS boards. Each result retains the source platform, actual employer,
+original listing URL, location, posting date and salary where supplied. Listings
+from different platforms are deduplicated by canonical application URL.
+
+Adzuna requires `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`. Jooble requires an
+India-specific `JOOBLE_IN_API_KEY` issued for its API. Both are optional
+GitHub Actions secrets; missing credentials are reported as `disabled` in
+`source_contributions.csv`, not as a successful empty search. Search volume is
+bounded by configured request budgets. The daily report measures fetched,
+filter-passing, new, manual-review and eligible listings per platform.
+
+Naukri, Foundit, Instahyre, Hirist, Cutshort, Internshala and Freshersworld
+remain official manual-search links until an authorised public API or provider
+integration is available. The project does not scrape private endpoints or
+bypass portal controls.
 
 ### 2. Tune the filters
 
@@ -237,6 +249,8 @@ Repository **secrets** to set (Settings → Secrets and variables → Actions):
 | `ANTHROPIC_API_KEY` | (or `GEMINI_API_KEY` / `GROQ_API_KEY`) |
 | `SMTP_USER` / `SMTP_PASS` | Gmail address + **App Password**, not your login |
 | `MAIL_TO` | where the digest goes |
+| `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Adzuna India API credentials |
+| `JOOBLE_IN_API_KEY` | Jooble India API key (optional) |
 
 Optional repository **variables**: `LLM_PROVIDER`, `SCREEN_PROVIDER`,
 `DRAFT_PROVIDER`, `SCREEN_MODEL`, `DRAFT_MODEL`.
