@@ -133,12 +133,21 @@ def test_only_requested_indian_markets_are_configured():
 def test_discovery_queries_cover_java_and_broader_entry_level_titles():
     config = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
     queries = {q.lower() for q in config["sources"]["youth4work"]["queries"]}
-    assert {
-        "java", "java developer", "spring boot developer", "backend developer",
-        "backend engineer", "software developer", "software engineer",
-        "junior developer", "associate software engineer", "graduate engineer trainee",
-    } <= queries
-    assert len(config["sources"]["youth4work"]["queries"]) == len(queries)
+    assert queries == {
+        "java developer", "spring boot", "backend developer", "software developer",
+    }
+    youth = config["sources"]["youth4work"]
+    assert youth["experience"] == 0
+    assert youth["max_requests"] == 60
+    assert youth["request_interval_seconds"] >= 1.0
+    # Full-time (11 cities x 4 queries), remote (4), and one fresher
+    # internship query per target city (11) fit within the 60-call cap.
+    planned = (
+        len(youth["cities"]) * len(queries)
+        + len(queries)
+        + len(youth["internship_cities"]) * len(youth["internship_queries"])
+    )
+    assert planned <= youth["max_requests"]
 
 
 def test_verified_indian_employers_from_youth4work_can_reach_manual_review():
@@ -188,7 +197,8 @@ def test_phonepe_smartrecruiters_slug_uses_public_board_identifier_and_paytm_boa
         {"slug": "PhonePeLimited", "name": "PhonePe"}
     ]
     configured_boards = {
-        (row["ats"], row["slug"], row["name"]) for row in companies["companies"]
+        (row["ats"], row["slug"], row["name"])
+        for row in companies["companies"] + companies.get("candidate_companies", [])
     }
     assert {
         ("lever", "paytm", "Paytm"),
