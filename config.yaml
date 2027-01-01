@@ -209,8 +209,9 @@ sources:
     queries: ["Java Developer", "Spring Boot", "Backend Developer", "Software Developer", "Graduate Engineer Trainee"]
     locations: ["Ahmedabad", "Gandhinagar", "Delhi", "Gurgaon", "Noida", "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur", "India"]
   jooble:
-    enabled: true
-    max_requests: 60
+    # Optional: activate only after Jooble grants an India API key for this use.
+    enabled: false
+    max_requests: 30
     results_per_page: 20
     queries: ["Java Developer", "Spring Boot", "Backend Developer", "Software Developer", "Graduate Engineer Trainee"]
     locations: ["Ahmedabad", "Gandhinagar", "Delhi", "Gurgaon", "Noida", "Mumbai", "Pune", "Bengaluru", "Hyderabad", "Lucknow", "Jaipur", "India"]
