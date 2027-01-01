@@ -74,11 +74,14 @@ report measures fetched, filter-passing, new, manual-review and eligible
 listings per platform. Platform results retain the source, employer, listing
 URL, location, date and salary where supplied.
 
-The small set of employer ATS boards in `companies.yaml` is supplemental and
-can be removed; the pipeline can run without any individual company boards.
+Employer ATS boards with repeated zero-yield runs are kept under
+`candidate_companies` for periodic audits, not polled on every daily run.
+The daily pipeline prioritizes broad platforms; the source report includes
+platform-level and Youth4work query-level fetched, unique, passed, new,
+manual-review and eligible counts.
 Naukri, Foundit, Instahyre, Hirist, Cutshort, Internshala and Freshersworld
-remain official manual-search links until an authorised public API or provider
-integration is available. The project does not scrape private endpoints or
+remain manual-search links until an authorised public API or provider
+integration is available. No private endpoints are scraped. The project does not scrape private endpoints or
 bypass portal controls.
 
 ### 2. Tune the filters
