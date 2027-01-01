@@ -92,7 +92,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     allowed_employers = {
         normalise_employer(str(name)) for name in cfg.get("india_employers", [])
     }
-    portal_sources = {"youth4work", "jobsforceindia"}
+    portal_sources = {"youth4work", "jobsforceindia", "adzuna", "jooble"}
 
     def reject(reason: str, job: Job) -> None:
         audit_rows.append({
@@ -138,7 +138,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         if early_technical:
             stats["early_career_fallback"] += 1
 
-        review: list[str] = []
+        review: list[str] = list(j.review_flags or [])
         if QA_TITLE_RE.search(title):
             review.append("Adjacent QA/testing role — review separately from Java/backend roles")
         combined = f"{title}\n{description}"

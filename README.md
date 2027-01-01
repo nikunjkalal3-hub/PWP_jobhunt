@@ -53,29 +53,33 @@ Open `out/digest.html` in a browser. That's the email you'd have received.
 
 ## Set it up for real
 
-### 1. Point it at companies you'd actually join
+### 1. Configure job-platform discovery
 
-Edit `companies.yaml`. The slug is the last path segment of a company's public
-careers board:
+The primary search configuration lives in `config.yaml` under `sources`.
+Adzuna is the active India-wide aggregator. It searches the target Indian cities
+plus India-wide listings for Java Developer, Spring Boot, Backend Developer,
+Software Developer and Graduate Engineer Trainee roles.
 
-| Board URL | `ats` | `slug` |
-|---|---|---|
-| `boards.greenhouse.io/stripe` | `greenhouse` | `stripe` |
-| `jobs.lever.co/netlify` | `lever` | `netlify` |
-| `jobs.ashbyhq.com/ramp` | `ashby` | `ramp` |
+Adzuna requires `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`. Jooble's India API is
+integrated but disabled by default because its API access is intended for
+website/job-search integrations and requires approval. Enable it in
+`config.yaml` only after receiving an India-specific key and confirming the
+API terms permit your use. Jooble's published free tier is limited to 100
+requests per day per country key; the integration caps one run below that and
+does not retry quota errors.
 
-The shipped list is a curated starting set; inspect the per-board counts and remove dead or consistently irrelevant boards.
-Companies migrate between ATS vendors and slugs go dead. A dead slug prints an
-HTTP status and returns nothing; it never kills the run. Watch the per-board
-counts on stdout: a board reporting 0 every day is a slug that needs fixing.
+Missing credentials are reported as `disabled` in
+`source_contributions.csv`, not as a successful empty search. The daily
+report measures fetched, filter-passing, new, manual-review and eligible
+listings per platform. Platform results retain the source, employer, listing
+URL, location, date and salary where supplied.
 
-Start with 10–15 companies. A list of 200 is mostly noise.
-
-**No automated LinkedIn or Naukri scraping.** Naukri, Foundit, Instahyre,
-Hirist, Cutshort, Internshala and Freshersworld are listed as manual discovery
-platforms in `companies.yaml`. They do not expose a documented public job-search
-API for this project; use their official sites directly. The ATS endpoints above
-are documented, unauthenticated, and intended to be read.
+The small set of employer ATS boards in `companies.yaml` is supplemental and
+can be removed; the pipeline can run without any individual company boards.
+Naukri, Foundit, Instahyre, Hirist, Cutshort, Internshala and Freshersworld
+remain official manual-search links until an authorised public API or provider
+integration is available. The project does not scrape private endpoints or
+bypass portal controls.
 
 ### 2. Tune the filters
 
@@ -237,6 +241,8 @@ Repository **secrets** to set (Settings → Secrets and variables → Actions):
 | `ANTHROPIC_API_KEY` | (or `GEMINI_API_KEY` / `GROQ_API_KEY`) |
 | `SMTP_USER` / `SMTP_PASS` | Gmail address + **App Password**, not your login |
 | `MAIL_TO` | where the digest goes |
+| `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Adzuna India API credentials |
+| `JOOBLE_IN_API_KEY` | Jooble India API key (optional) |
 
 Optional repository **variables**: `LLM_PROVIDER`, `SCREEN_PROVIDER`,
 `DRAFT_PROVIDER`, `SCREEN_MODEL`, `DRAFT_MODEL`.
@@ -324,7 +330,7 @@ No network, no API key, no cost. The suite covers:
 
 ## Cost
 
-With ~15 boards, a tight `config.yaml`, Haiku screening and Sonnet drafting,
+With bounded platform searches, a tight `config.yaml`, Haiku screening and Sonnet drafting,
 this lands in the low single-digit rupees per day. The prefilter is what makes
 that true: nothing reaches a model until it has already passed title, location
 and freshness. Set `SCREEN_PROVIDER=groq` or `gemini` and it's free.

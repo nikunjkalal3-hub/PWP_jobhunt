@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: ["main", "nikunj/java-fresher-automation"]
+    branches: ["main", "nikunj/java-fresher-automation", "feat/india-job-platform-integrations"]
   pull_request:
     branches: ["main"]
 

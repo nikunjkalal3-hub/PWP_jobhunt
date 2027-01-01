@@ -22,6 +22,7 @@ from . import digest as digest_mod
 from .apply import run_assisted_application
 from . import llm, mailer
 from .fetch import HEALTH, fetch_all, fetch_board
+from .platforms import fetch_platforms
 from .smartrecruiters import fetch_smartrecruiters
 from .workday import fetch_workday
 from .oracle import fetch_oracle
@@ -234,9 +235,8 @@ def cmd_run(args) -> int:
         jobs = fetch_all_mock()
     else:
         companies = _cfg(cfg.get("companies_file", "companies.yaml")).get("companies") or []
-        if not companies:
-            print("companies.yaml has no entries")
-            return 1
+        # Direct employer ATS boards are supplemental; platform APIs and
+        # authorised portal feeds must work even with an empty company list.
         jobs = fetch_all(companies, sources=cfg.get("sources", {}))
         sr_cfg = (cfg.get("sources", {}) or {}).get("smartrecruiters") or {}
         if sr_cfg.get("enabled", False):
@@ -250,10 +250,13 @@ def cmd_run(args) -> int:
         if oracle_cfg.get("enabled", False):
             jobs.extend(fetch_oracle(list(oracle_cfg.get("boards") or [])))
             jobs = list({job.job_id: job for job in jobs}.values())
+        # Search India-wide job aggregators after direct ATS feeds. Each result
+        # retains platform attribution, employer and original application URL.
+        jobs.extend(fetch_platforms(cfg.get("sources", {})))
+        jobs = list({job.job_id: job for job in jobs}.values())
     scanned = len(jobs)
     if not scanned:
-        print("no postings fetched — check the slugs in companies.yaml")
-        return 1
+        print("no postings fetched — continuing so configured source health is still reported")
 
     fetched_jobs = list(jobs)
 
@@ -334,11 +337,11 @@ def cmd_run(args) -> int:
     }
 
     # Source contribution report: distinguish volume from genuinely new,
-    # filter-passing opportunities. Company + ATS is the unit of measurement.
+    # filter-passing opportunities. Aggregators are grouped by platform; other feeds by employer + ATS.
     source_metrics: dict[str, dict[str, int]] = {}
     unique_by_source: dict[str, set[str]] = {}
     for job in fetched_jobs:
-        source_key = f"{job.ats}/{job.company or 'unknown'}"
+        source_key = job.ats if job.ats in {"adzuna", "jooble"} else f"{job.ats}/{job.company}"
         metrics = source_metrics.setdefault(source_key, {
             "fetched": 0, "unique": 0, "passed_filters": 0,
             "new": 0, "manual_review": 0, "eligible": 0,
@@ -348,7 +351,7 @@ def cmd_run(args) -> int:
     for source_key, ids in unique_by_source.items():
         source_metrics[source_key]["unique"] = len(ids)
     for job in filtered_jobs:
-        source_key = f"{job.ats}/{job.company or 'unknown'}"
+        source_key = job.ats if job.ats in {"adzuna", "jooble"} else f"{job.ats}/{job.company}"
         metrics = source_metrics.setdefault(source_key, {
             "fetched": 0, "unique": 0, "passed_filters": 0,
             "new": 0, "manual_review": 0, "eligible": 0,
@@ -383,11 +386,20 @@ def cmd_run(args) -> int:
             "new": 0, "manual_review": 0, "eligible": 0,
         })
 
+    for platform in ("adzuna", "jooble"):
+        if platform in (cfg.get("sources", {}) or {}):
+            source_key = platform
+            health_by_source[source_key] = platform
+            source_metrics.setdefault(source_key, {
+                "fetched": 0, "unique": 0, "passed_filters": 0,
+                "new": 0, "manual_review": 0, "eligible": 0,
+            })
+
     for source_key, metrics in source_metrics.items():
         ats = source_key.split("/", 1)[0]
         health_key = health_by_source.get(
             source_key,
-            ats if ats in {"youth4work", "jobsforceindia"} else source_key,
+            ats if ats in {"youth4work", "jobsforceindia", "adzuna", "jooble"} else source_key,
         )
         status, detail = HEALTH.get(health_key, ("not_reported", ""))
         metrics["source_status"] = status
@@ -404,7 +416,7 @@ def cmd_run(args) -> int:
             source_metrics.items(), key=lambda item: (-item[1]["new"], -item[1]["passed_filters"], item[0])
         ):
             writer.writerow({"source": source_key, **metrics})
-    print(f"  source contribution report: {contribution_path} ({len(source_metrics)} company sources)")
+    print(f"  source contribution report: {contribution_path} ({len(source_metrics)} sources)")
     print(
         f"  eligibility breakdown: eligible={eligibility_counts['eligible']}, "
         f"manual_review={eligibility_counts['needs_review']}, "

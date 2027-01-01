@@ -15,7 +15,7 @@ TIMEOUT = 20
 
 # source -> (status, detail). Lets the digest tell "no jobs" from "request failed".
 HEALTH: dict[str, tuple[str, str]] = {}
-_RANK = {"ok": 0, "empty": 0, "failed": 1, "rate_limited": 2}
+_RANK = {"disabled": -1, "ok": 0, "empty": 0, "failed": 1, "rate_limited": 2}
 
 
 def record_health(source: str, status: str, detail: str = "") -> None:
