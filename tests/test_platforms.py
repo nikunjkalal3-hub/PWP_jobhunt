@@ -156,3 +156,45 @@ def test_aggregator_listings_are_limited_to_known_indian_employers_and_manual_re
     kept = prefilter([foreign, indian], cfg)
     assert [job.job_id for job in kept] == ["jooble:2"]
     assert any("Aggregator snippet only" in flag for flag in kept[0].review_flags)
+
+def test_adzuna_stops_searching_after_rate_limit(monkeypatch):
+    monkeypatch.setenv("ADZUNA_APP_ID", "test-id")
+    monkeypatch.setenv("ADZUNA_APP_KEY", "test-key")
+    HEALTH.clear()
+
+    class Response:
+        status_code = 429
+
+    class Session:
+        calls = 0
+        def get(self, *args, **kwargs):
+            self.calls += 1
+            return Response()
+
+    session = Session()
+    config = {"enabled": True, "queries": ["Java", "Spring Boot"],
+              "locations": ["Ahmedabad", "Pune"]}
+    assert platforms.fetch_adzuna(config, session=session) == []
+    assert session.calls == 1
+    assert HEALTH["adzuna"][0] == "rate_limited"
+
+
+def test_jooble_stops_searching_after_quota_error(monkeypatch):
+    monkeypatch.setenv("JOOBLE_IN_API_KEY", "test-key")
+    HEALTH.clear()
+
+    class Response:
+        status_code = 429
+
+    class Session:
+        calls = 0
+        def post(self, *args, **kwargs):
+            self.calls += 1
+            return Response()
+
+    session = Session()
+    config = {"enabled": True, "queries": ["Java", "Spring Boot"],
+              "locations": ["Ahmedabad", "Pune"]}
+    assert platforms.fetch_jooble(config, session=session) == []
+    assert session.calls == 1
+    assert HEALTH["jooble"][0] == "rate_limited"
