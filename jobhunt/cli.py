@@ -256,8 +256,7 @@ def cmd_run(args) -> int:
         jobs = list({job.job_id: job for job in jobs}.values())
     scanned = len(jobs)
     if not scanned:
-        print("no postings fetched — check the slugs in companies.yaml")
-        return 1
+        print("no postings fetched — continuing so configured source health is still reported")
 
     fetched_jobs = list(jobs)
 
@@ -342,7 +341,7 @@ def cmd_run(args) -> int:
     source_metrics: dict[str, dict[str, int]] = {}
     unique_by_source: dict[str, set[str]] = {}
     for job in fetched_jobs:
-        source_key = f"{job.ats}/{job.company or 'unknown'}"
+        source_key = job.ats if job.ats in {"adzuna", "jooble"} else f"{job.ats}/{job.company}"
         metrics = source_metrics.setdefault(source_key, {
             "fetched": 0, "unique": 0, "passed_filters": 0,
             "new": 0, "manual_review": 0, "eligible": 0,
@@ -352,7 +351,7 @@ def cmd_run(args) -> int:
     for source_key, ids in unique_by_source.items():
         source_metrics[source_key]["unique"] = len(ids)
     for job in filtered_jobs:
-        source_key = f"{job.ats}/{job.company or 'unknown'}"
+        source_key = job.ats if job.ats in {"adzuna", "jooble"} else f"{job.ats}/{job.company}"
         metrics = source_metrics.setdefault(source_key, {
             "fetched": 0, "unique": 0, "passed_filters": 0,
             "new": 0, "manual_review": 0, "eligible": 0,
@@ -389,7 +388,7 @@ def cmd_run(args) -> int:
 
     for platform in ("adzuna", "jooble"):
         if platform in (cfg.get("sources", {}) or {}):
-            source_key = f"{platform}/{platform.title()} India"
+            source_key = platform
             health_by_source[source_key] = platform
             source_metrics.setdefault(source_key, {
                 "fetched": 0, "unique": 0, "passed_filters": 0,
