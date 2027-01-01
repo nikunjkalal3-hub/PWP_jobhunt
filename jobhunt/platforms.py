@@ -124,6 +124,7 @@ def fetch_adzuna(config: dict, session: requests.Session | None = None) -> list[
 
 def fetch_jooble(config: dict, session: requests.Session | None = None) -> list[Job]:
     if not config.get("enabled", False):
+        HEALTH["jooble"] = ("disabled", "disabled in config; enable only after India API access is approved")
         return []
     api_key = os.getenv("JOOBLE_IN_API_KEY", "").strip()
     if not api_key:
