@@ -75,6 +75,8 @@ class Job:
     freshness_bucket: str | None = None  # last_24_hours | last_7_days
     draft: dict[str, Any] = field(default_factory=dict)
     review_flags: list[str] = field(default_factory=list)
+    # Original search term used by an aggregator/platform; supports query-level yield audits.
+    source_query: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -257,47 +259,66 @@ def fetch_youth4work(cities: list[str], query: str = "Java",
                      internship_cities: list[str] | None = None,
                      session: requests.Session | None = None,
                      queries: list[str] | None = None,
-                     internship_queries: list[str] | None = None) -> list[Job]:
-    """Fetch public India listings; bounded concurrency stays within API limits."""
+                     internship_queries: list[str] | None = None,
+                     max_requests: int = 60,
+                     request_interval: float = 1.05,
+                     experience: int = 0) -> list[Job]:
+    """Fetch public India listings within Youth4work's 60-requests/minute limit.
+
+    Search is deliberately sequential and paced. A fresher experience filter
+    reduces irrelevant results at the source; deterministic screening remains
+    authoritative because the API can still return ambiguous experience text.
+    """
     sess = session or requests
     endpoint = "https://mcp.youth4work.com/api/v1/public/tools/search_jobs"
     query_list = queries or [query]
-    searches = [(term, city, "full-time") for term in query_list for city in cities]
+    # Location-major ordering gives each target city coverage before spending
+    # the remaining budget on remote and internship searches.
+    searches = [(term, city, "full-time") for city in cities for term in query_list]
     if include_remote:
         searches.extend((term, "", "work-from-home") for term in query_list)
     intern_terms = internship_queries or query_list[:2]
     searches.extend((term, city, "internship")
-                    for term in intern_terms for city in (internship_cities or []))
+                    for city in (internship_cities or []) for term in intern_terms)
 
-    def one(search: tuple[str, str, str]) -> list[Job]:
-        term, city, kind = search
-        payload = {"query": term, "type": kind, "page": 1}
+    budget = min(60, max(1, int(max_requests)))
+    interval = max(1.05, float(request_interval))
+    selected = searches[:budget]
+    jobs: list[Job] = []
+    for index, (term, city, kind) in enumerate(selected):
+        payload = {"query": term, "type": kind, "page": 1, "experience": int(experience)}
         if city:
             payload["city"] = city
         try:
-            response = _request_with_backoff(sess.post, endpoint, json=payload, headers=UA, timeout=8)
-            time.sleep(0.75)
+            response = _request_with_backoff(
+                sess.post, endpoint, json=payload, headers=UA, timeout=8
+            )
+            if index < len(selected) - 1:
+                time.sleep(interval)
             if response.status_code != 200:
                 record_response("youth4work", response.status_code)
                 print(f"  ! youth4work/{city or 'remote'}/{kind} -> HTTP {response.status_code}")
-                return []
+                if response.status_code == 429:
+                    break
+                continue
             parsed = parse_youth4work(response.json())
+            for job in parsed:
+                job.source_query = term
+            jobs.extend(parsed)
             record_health("youth4work", "ok" if parsed else "empty")
             if parsed:
-                print(f"  Youth4work {city or 'Remote India':<20} {len(parsed):>4} jobs ({kind})")
-            return parsed
+                print(f"  Youth4work {city or 'Remote India':<20} {len(parsed):>4} jobs ({kind}; {term})")
         except Exception as e:
             record_health("youth4work", "failed", type(e).__name__)
             print(f"  ! youth4work/{city or 'remote'}/{kind} -> {type(e).__name__}: {e}")
-            return []
 
-    jobs: list[Job] = []
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        futures = [pool.submit(one, search) for search in searches]
-        for future in as_completed(futures):
-            jobs.extend(future.result())
     unique = {job.job_id: job for job in jobs}
-    print(f"  Youth4work total: {len(unique)} unique jobs from {len(searches)} searches")
+    print(
+        f"  Youth4work total: {len(unique)} unique jobs from "
+        f"{len(selected)} searches (budget={budget}, interval>={interval:g}s)"
+    )
+    if not unique and "youth4work" not in HEALTH:
+        record_health("youth4work", "empty")
     return list(unique.values())
 
 def parse_jobsforceindia(body: Any) -> list[Job]:
@@ -467,6 +488,9 @@ def fetch_all(companies: Iterable[dict], sources: dict | None = None,
             session=session,
             queries=list(youth.get("queries") or []),
             internship_queries=list(youth.get("internship_queries") or []),
+            max_requests=int(youth.get("max_requests", 60)),
+            request_interval=float(youth.get("request_interval_seconds", 1.05)),
+            experience=int(youth.get("experience", 0)),
         ))
     jobsforce = (sources or {}).get("jobsforceindia") or {}
     if jobsforce.get("enabled", False):
