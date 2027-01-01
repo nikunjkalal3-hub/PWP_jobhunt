@@ -111,6 +111,8 @@ def fetch_adzuna(config: dict, session: requests.Session | None = None) -> list[
             )
             if response.status_code != 200:
                 record_response("adzuna", response.status_code)
+                if response.status_code in {401, 403, 404, 429}:
+                    break
                 continue
             batch = parse_adzuna(response.json())
             jobs.extend(batch)
@@ -151,8 +153,10 @@ def fetch_jooble(config: dict, session: requests.Session | None = None) -> list[
                 headers={**UA, "Content-Type": "application/json"}, timeout=20,
             )
             if response.status_code != 200:
-                # Do not retry: Jooble documents a daily request quota.
+                # Stop immediately on invalid keys, missing endpoints or quota errors.
                 record_response("jooble", response.status_code)
+                if response.status_code in {401, 403, 404, 429}:
+                    break
                 continue
             batch = parse_jooble(response.json())
             jobs.extend(batch)
