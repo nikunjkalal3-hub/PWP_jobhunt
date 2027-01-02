@@ -21,15 +21,51 @@ def _filters():
     return yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))["filters"]
 
 
-def test_mixed_employer_portals_reject_foreign_and_unknown_companies():
+def test_unverified_employer_is_manual_review_not_auto_approved_or_silently_dropped():
     cfg = _filters()
-    foreign = _job("Java Developer", description="Java Spring Boot REST APIs")
-    foreign.ats = "jobsforceindia"
-    foreign.company = "Acme Global"
-    indian = _job("Java Developer", description="Java Spring Boot REST APIs")
-    indian.ats = "youth4work"
+    unknown = _job(
+        "Java Backend Developer",
+        description="Java Spring Boot REST APIs and backend services. Freshers welcome; 0 years experience.",
+    )
+    unknown.ats = "adzuna"
+    unknown.company = "Acme Global"
+    indian = _job(
+        "Java Backend Developer",
+        description="Java Spring Boot REST APIs and backend services. Freshers welcome; 0 years experience.",
+    )
+    indian.ats = "adzuna"
     indian.company = "Razorpay Private Limited"
-    assert prefilter([foreign, indian], cfg) == [indian]
+    kept = prefilter([unknown, indian], cfg)
+    assert kept == [unknown, indian]
+    assert any("not verified on the India-headquartered allowlist" in flag for flag in unknown.review_flags)
+    assert not unknown.review_flags == []
+    assert indian.review_flags == []
+
+
+def test_stale_unknown_employer_is_rejected_for_age_before_employer_review():
+    from datetime import timedelta
+    cfg = dict(_filters(), max_age_days=7, review_age_days=30)
+    old = _job(
+        "Java Backend Developer",
+        description="Java Spring Boot REST APIs and backend services. Freshers welcome; 0 years experience.",
+        posted_at=(datetime.now(timezone.utc) - timedelta(days=45)).isoformat(),
+    )
+    old.ats = "adzuna"
+    old.company = "Unknown Employer"
+    assert prefilter([old], cfg) == []
+
+
+def test_every_kept_candidate_is_written_to_filter_audit(tmp_path):
+    import csv
+    cfg = dict(_filters(), audit_file=str(tmp_path / "filter_audit.csv"))
+    jobs = [
+        _job("Associate Analyst", description="Develop Java Spring Boot REST APIs and backend services."),
+        _job("Java Backend Developer", description="Java Spring Boot REST APIs and backend services."),
+    ]
+    assert prefilter(jobs, cfg) == jobs
+    with (tmp_path / "filter_audit.csv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert {row["job_id"] for row in rows} == {job.job_id for job in jobs}
 
 
 def test_config_keeps_target_java_and_software_roles():
