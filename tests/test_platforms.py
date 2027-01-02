@@ -135,7 +135,7 @@ def test_adzuna_request_budget_is_bounded(monkeypatch):
     assert len(session.calls) == 60
 
 
-def test_aggregator_listings_are_limited_to_known_indian_employers_and_manual_review():
+def test_aggregator_listings_keep_unverified_employers_manual_review_only():
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat()
     foreign = Job(
@@ -155,8 +155,10 @@ def test_aggregator_listings_are_limited_to_known_indian_employers_and_manual_re
         "require_java_backend_relevance": True, "max_age_days": 7,
     }
     kept = prefilter([foreign, indian], cfg)
-    assert [job.job_id for job in kept] == ["jooble:2"]
+    assert [job.job_id for job in kept] == ["adzuna:1", "jooble:2"]
+    assert any("not verified on the India-headquartered allowlist" in flag for flag in kept[0].review_flags)
     assert any("Aggregator snippet only" in flag for flag in kept[0].review_flags)
+    assert any("Aggregator snippet only" in flag for flag in kept[1].review_flags)
 
 def test_adzuna_stops_searching_after_rate_limit(monkeypatch):
     monkeypatch.setenv("ADZUNA_APP_ID", "test-id")
