@@ -41,8 +41,16 @@ def test_only_aggregator_sources_are_considered(monkeypatch):
     a=Job("adzuna:1","adzuna","Acme","Java Developer","Pune","https://jobs.example/1","short")
     b=Job("lever:1","lever","Acme","Java Developer","Pune","https://jobs.example/2","short")
     calls=[]
+    class Response:
+        status_code = 404
+        headers = {"Content-Type": "text/html"}
+        encoding = "utf-8"
+        def iter_content(self, chunk_size): return iter(())
+        def close(self): pass
     class Session:
-        def get(self,url,**kwargs): calls.append(url); raise AssertionError("unexpected fetch")
+        def get(self,url,**kwargs):
+            calls.append(url)
+            return Response()
     monkeypatch.setattr("jobhunt.enrichment._public_https",lambda u: True)
     enrich_job_descriptions([a,b],{"include_titles":[r"java"],"locations":["pune"]},
                             {"enabled":True,"max_jobs":2},Session())
