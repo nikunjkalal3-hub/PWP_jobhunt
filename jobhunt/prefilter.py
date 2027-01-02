@@ -229,8 +229,12 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         if source in portal_sources and allowed_employers:
             employer = normalise_employer(str(j.company or ""))
             if employer not in allowed_employers:
-                reject("company", j)
-                continue
+                # Unknown employers are never auto-approved. Keep otherwise
+                # plausible listings visible for human verification instead
+                # of silently treating "not allowlisted" as "foreign".
+                review.append(
+                    "Employer is not verified on the India-headquartered allowlist; confirm employer and hiring location"
+                )
 
         j.review_flags = review
         kept.append(j)
