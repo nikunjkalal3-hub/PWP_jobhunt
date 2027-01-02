@@ -136,8 +136,10 @@ filters:
     - Tata Elxsi
     - Zoho
     - Equal Efforts Technologies
+    - Equal efforts
     - Synoverge Technologies
     - GoSuper Edtech
+    - GoSuper Edtech AI Learning Solutions Pvt Ltd
   allow_remote: true
   require_java_backend_relevance: true
   primary_age_days: 1
