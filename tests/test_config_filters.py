@@ -210,15 +210,21 @@ def test_verified_indian_employers_from_youth4work_can_reach_manual_review():
                for job in kept)
 
 
-def test_foreign_headquartered_employers_are_not_allowed_from_mixed_portals():
+def test_unlisted_employers_from_mixed_portals_are_review_only():
     cfg = _filters()
     jobs = []
     for name in ("InMobi", "Glance", "Drivetrain", "Sigmoid", "Cars24", "Hevo Data"):
-        job = _job("Java Backend Developer", description="Java Spring Boot REST APIs")
+        job = _job(
+            "Java Backend Developer",
+            description="Java Spring Boot REST APIs and backend services. Freshers welcome; 0 years experience.",
+        )
         job.ats = "youth4work"
         job.company = name
         jobs.append(job)
-    assert prefilter(jobs, cfg) == []
+    kept = prefilter(jobs, cfg)
+    assert kept == jobs
+    assert all(any("not verified on the India-headquartered allowlist" in flag for flag in job.review_flags)
+               for job in kept)
 
 
 def test_low_quality_confidential_client_feed_is_disabled():
