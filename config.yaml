@@ -110,9 +110,9 @@ filters:
     - Delhivery
     - Lenskart
     - CarDekho
-        - Unacademy
+    - Unacademy
     - ShareChat
-                    - Stable Money
+    - Stable Money
     - LeadSquared
     - Input Zero Technologies Pvt Ltd
     - Maven Technosoft Pvt Ltd
@@ -135,6 +135,11 @@ filters:
     - Sonata Software
     - Tata Elxsi
     - Zoho
+    - Equal Efforts Technologies
+    - Equal efforts
+    - Synoverge Technologies
+    - GoSuper Edtech
+    - GoSuper Edtech AI Learning Solutions Pvt Ltd
   allow_remote: true
   require_java_backend_relevance: true
   primary_age_days: 1
