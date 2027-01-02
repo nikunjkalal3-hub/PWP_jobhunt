@@ -193,6 +193,9 @@ def test_verified_indian_employers_from_youth4work_can_reach_manual_review():
         "MAVEN TECHNOSOFT Pvt Ltd",
         "Voxvalley Technologies Pvt Ltd",
         "CODILAR",
+        "Equal efforts",
+        "Synoverge Technologies",
+        "GoSuper Edtech",
     ]
     jobs = []
     for name in names:
