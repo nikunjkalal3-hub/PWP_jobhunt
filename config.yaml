@@ -157,6 +157,15 @@ draft_jd_chars: 6000
 score_threshold: 7.0
 max_per_digest: 8
 
+description_enrichment:
+  enabled: true
+  max_jobs: 50
+  max_age_days: 30
+  max_redirects: 4
+  timeout_seconds: 8
+  max_bytes: 1000000
+  min_description_chars: 250
+
 companies_file: companies.yaml
 profile_file: profile.json
 seen_file: seen.json
