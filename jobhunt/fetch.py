@@ -77,6 +77,8 @@ class Job:
     review_flags: list[str] = field(default_factory=list)
     # Original search term used by an aggregator/platform; supports query-level yield audits.
     source_query: str | None = None
+    description_enriched: bool = False
+    description_source_url: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

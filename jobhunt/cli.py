@@ -29,6 +29,7 @@ from .oracle import fetch_oracle
 from .mock import fetch_all_mock
 from .prefilter import prefilter
 from .matching import match_jobs
+from .enrichment import enrich_job_descriptions
 from .providers import LLMError, resolve
 from .store import Store
 
@@ -254,6 +255,11 @@ def cmd_run(args) -> int:
         # retains platform attribution, employer and original application URL.
         jobs.extend(fetch_platforms(cfg.get("sources", {})))
         jobs = list({job.job_id: job for job in jobs}.values())
+    if not args.mock:
+        jobs = enrich_job_descriptions(
+            jobs, filters, cfg.get('description_enrichment', {}) or {}
+        )
+
     scanned = len(jobs)
     if not scanned:
         print("no postings fetched — continuing so configured source health is still reported")
