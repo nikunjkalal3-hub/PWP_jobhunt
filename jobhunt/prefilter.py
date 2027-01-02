@@ -118,11 +118,6 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         source_stats.setdefault(source, {"scanned": 0, "passed": 0, **{k: 0 for k in stats}})["scanned"] += 1
         title = j.title or ""
         description = j.description or ""
-        if source in portal_sources and allowed_employers:
-            employer = normalise_employer(str(j.company or ""))
-            if employer not in allowed_employers:
-                reject("company", j)
-                continue
         title_match = _any_match(inc, title)
         excluded = bool(exc and _any_match(exc, title))
         # Some genuine graduate/trainee roles have generic titles. Only admit
@@ -228,13 +223,20 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
         else:
             j.freshness_bucket = "last_24_hours"
 
+        # Apply the employer allowlist only after role, experience, location,
+        # pay and freshness checks. This prevents an unknown employer from
+        # masking the more actionable reason a posting is unsuitable.
+        if source in portal_sources and allowed_employers:
+            employer = normalise_employer(str(j.company or ""))
+            if employer not in allowed_employers:
+                reject("company", j)
+                continue
+
         j.review_flags = review
         kept.append(j)
         source_stats[source]["passed"] += 1
-        if EARLY_CAREER_RE.search(f"{title}\n{description}") or (
-            java_signal and (backend_title or backend_work)
-        ):
-            audit_rows.append({
+        # Record every kept candidate, including generic titles routed to review.
+        audit_rows.append({
                 "decision": "review" if j.review_flags else "passed",
                 "stage": "prefilter",
                 "reason": "; ".join(j.review_flags),
